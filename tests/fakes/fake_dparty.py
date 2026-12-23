@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import socket
 import threading
 import time
 from dataclasses import dataclass, field
@@ -72,6 +73,18 @@ class FakeDParty:
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args) -> None:  # quiet
                 pass
+
+            def finish(self) -> None:
+                # A lingering close: on Windows, closing a socket with unread bytes sends a reset, and the client
+                # then drops what it had not read yet. Half-close, drain until the client closes, then close.
+                super().finish()
+                try:
+                    self.connection.shutdown(socket.SHUT_WR)
+                    self.connection.settimeout(2)
+                    while self.connection.recv(4096):
+                        pass
+                except OSError:
+                    pass
 
             def _record(self) -> None:
                 with fake._lock:

@@ -102,7 +102,8 @@ def test_a_dripping_answer_times_out_as_a_whole(fake):
 def test_a_closed_port_is_a_connection_failure():
     with FakeDParty() as server:
         base = server.base
-    with pytest.raises(FetchFailed, match="connection"):
+    # Windows retries a refused connection for about two seconds, which the timeout may cut short first.
+    with pytest.raises(FetchFailed, match="connection error|timeout"):
         DPartyClient(base, timeout=2).fetch(stats.USER_ALIVE, None, None)
 
 
