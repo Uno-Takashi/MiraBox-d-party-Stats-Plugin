@@ -274,3 +274,32 @@ def test_https_registers_the_tls_socket_before_its_handshake(monkeypatch):
     connection = module._guarded(http.client.HTTPSConnection, guard)("d-party.net", context=Context())
     connection.connect()
     assert order == ["Raw", "wrapped", "Tls", "handshake"]
+
+
+def test_https_through_a_proxy_checks_the_certificate_of_the_tunnel_host(monkeypatch):
+    import http.client
+
+    from dparty_stats.adapters.dparty import client as module
+
+    guard = module._Guard()
+    seen = {}
+
+    class Raw:
+        def setsockopt(self, *args):
+            pass
+
+    class Tls:
+        def do_handshake(self):
+            pass
+
+    class Context:
+        def wrap_socket(self, sock, server_hostname, do_handshake_on_connect):
+            seen["server_hostname"] = server_hostname
+            return Tls()
+
+    monkeypatch.setattr(module, "create_connection", lambda address, *a, **k: seen.setdefault("tcp", address) and Raw())
+    connection = module._guarded(http.client.HTTPSConnection, guard)("proxy.example", 3128, context=Context())
+    connection.set_tunnel("d-party.net", 443)
+    monkeypatch.setattr(connection, "_tunnel", lambda: seen.setdefault("tunnel", True))
+    connection.connect()
+    assert seen == {"tcp": ("proxy.example", 3128), "tunnel": True, "server_hostname": "d-party.net"}

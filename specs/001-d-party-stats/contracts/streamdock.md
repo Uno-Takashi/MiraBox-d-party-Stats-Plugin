@@ -17,7 +17,7 @@ Plugin id `com.unotakashi.d-party-stats`; MiraBox Stream Dock 3.10.206 or later.
 | dialRotate | totals, trend (knobs) | payload.ticks | step the period or window, clamped; redraw at once; save with `setSettings`; live ignores turns |
 | dialUp | all (knobs) | | open the stats page as for keyUp |
 | touchTap (upstream) | all (knobs) | | the same as dialUp |
-| systemDidWakeUp (upstream) | - | | make every subscribed resource due now (still never sooner than 60 s after its last attempt, nor before the end of a `Retry-After` the service sent) |
+| systemDidWakeUp (upstream) | - | | make every subscribed resource due now (still never sooner than 60 s after its last attempt, judged by the wall clock so that a sleep counts, nor before the end of a `Retry-After` the service sent) |
 
 `keyDown` and `dialDown` are received and ignored (act on release).
 

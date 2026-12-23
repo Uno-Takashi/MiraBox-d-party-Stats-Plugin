@@ -84,7 +84,8 @@ def decode(data: bytes) -> str | None:
 
 
 def _git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+    command = ["git", "-c", "core.quotePath=false", *args]  # file names as they are, not quoted octal escapes
+    return subprocess.run(command, cwd=root, capture_output=True, text=True, check=True).stdout
 
 
 def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
@@ -104,12 +105,18 @@ def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -
         if commit:
             findings += [f"commit {commit} message:" + f.split(":", 2)[2] for f in scan_text("message", message, words)]
     commit = path = ""
-    for line in _git(root, "log", "-p", "--no-color", "--format=%x00%h", revisions).splitlines():
+    in_header = False  # between "diff --git" and the first "@@": "+++ b/<path>" names the file
+    log = _git(root, "log", "-p", "--no-color", "--diff-merges=first-parent", "--format=%x00%h", revisions)
+    for line in log.splitlines():
         if line.startswith("\0"):
-            commit = line[1:]
-        elif line.startswith("+++ "):
+            commit, path, in_header = line[1:], "", False
+        elif line.startswith("diff --git "):
+            path, in_header = "", True
+        elif in_header and line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else ""
-        elif line.startswith("+") and path:
+        elif line.startswith("@@"):
+            in_header = False
+        elif not in_header and line.startswith("+") and path:
             findings += [f"commit {commit} {path}:" + f.split(":", 2)[2] for f in scan_text(path, line[1:], words)]
     return sorted(set(findings))
 

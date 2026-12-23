@@ -15,6 +15,7 @@ One worker thread does every read. Subscribers are told (on that thread) after e
 
 from __future__ import annotations
 
+import datetime as dt
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -31,8 +32,9 @@ IDLE = 3600.0  # the longest the worker sleeps when nothing is due (any change w
 class _Entry:
     resource: Resource
     reading: Count | Series | None = None
-    read_at: float | None = None
+    read_at: dt.datetime | None = None  # wall clock: an age must count the time the computer slept (macOS)
     last_attempt: float | None = None
+    last_attempt_wall: dt.datetime | None = None
     failures: int = 0
     failed: bool = False
     next_due: float = 0.0  # the back-off: the next read after a success or a failure
@@ -97,20 +99,26 @@ class Scheduler:
         self._changed.set()
 
     def view(self, resource: Resource) -> View:
-        now = self._clock.monotonic()
+        now = self._clock.now()
         with self._lock:
             entry = self._entries.get(resource.key)
             if entry is None:
                 return View(None, False, None)
-            age = None if entry.read_at is None else max(0.0, now - entry.read_at)
+            age = None if entry.read_at is None else max(0.0, (now - entry.read_at).total_seconds())
             return View(entry.reading, entry.failed, age)
 
     def wake(self) -> None:
-        """The computer woke up: read every subscribed resource as soon as its minute and any Retry-After allow."""
-        now = self._clock.monotonic()
+        """The computer woke up: read every subscribed resource as soon as its minute and any Retry-After allow.
+
+        The minute is judged by the wall clock here: on macOS the monotonic clock stands still while the computer
+        sleeps, so it alone would hold a read back for up to a minute after a long sleep."""
+        now, wall = self._clock.monotonic(), self._clock.now()
         with self._lock:
             for entry in self._entries.values():
                 entry.next_due = min(entry.next_due, now)
+                slept_through = entry.last_attempt_wall and (wall - entry.last_attempt_wall).total_seconds() >= INTERVAL
+                if slept_through and entry.last_attempt is not None:
+                    entry.last_attempt = min(entry.last_attempt, now - INTERVAL)
         self._changed.set()
 
     # --- reading ---
@@ -130,6 +138,7 @@ class Scheduler:
                 return False
             entry = self._entries[min(due)[1]]
             entry.last_attempt = now
+            entry.last_attempt_wall = self._clock.now()
             has_reading = entry.reading is not None
             etag, last_modified = (entry.etag, entry.last_modified) if has_reading else (None, None)
         try:
@@ -162,7 +171,7 @@ class Scheduler:
         if fetched.reading is not None:
             entry.reading = fetched.reading
             entry.etag, entry.last_modified = fetched.etag, fetched.last_modified
-        entry.read_at = self._clock.monotonic()
+        entry.read_at = self._clock.now()
         entry.failures = 0
         entry.failed = False
         entry.next_due = started + INTERVAL

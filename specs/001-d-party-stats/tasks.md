@@ -179,6 +179,9 @@ code exists.
 - [x] T084 A broken Retry-After date never stops the back-off; a reading older than two minutes is drawn stale; ages in days from two days; the smoke test reports a plugin that does not exit
 - [x] T085 `scripts/scan_public.py --commits` also scans commit messages and every added line; the end-to-end test checks the 30 bars and a new day
 
+- [x] T086 Ages and the wake-up's minute by the wall clock (`data-model.md ResourceState.read_at`, `data-model.md ResourceState.last_attempt_wall`), so a sleep counts on macOS too; a test that the worker sleeps through a Retry-After hold
+- [x] T087 The commit scan follows the diff structure (headers, hunks, quoted paths, merges); the connect tests model Windows' and Linux' ways of reporting a failed connect; a test that HTTPS through a proxy checks the tunnel host's certificate
+
 ## Dependencies & Execution Order
 
 - Phase 1 first (T004 waits for the user's colour pick; the rest of Phase 1 does not).

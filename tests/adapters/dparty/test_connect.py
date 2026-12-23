@@ -67,7 +67,8 @@ class FakeSocket:
 class World:
     """Hosts in `connects_after` connect that long after their attempt starts; hosts in `errors` fail then."""
 
-    def __init__(self, connects_after=None, errors=None, immediate=None):
+    def __init__(self, connects_after=None, errors=None, immediate=None, system="windows"):
+        self.system = system  # Windows reports a failed connect in the error set only; Linux in the write set
         self.clock = Clock()
         self.connects_after = connects_after or {}
         self.errors = errors or {}
@@ -91,7 +92,9 @@ class World:
         self.clock.t = max(self.clock.t, soonest)
         ready = [s for t, s in events if t <= self.clock.t]
         failed = [s for s in ready if s.host in self.errors]
-        return [], [s for s in ready if s not in failed], failed
+        if self.system == "linux":  # writable, with SO_ERROR set
+            return [], ready, []
+        return [], [s for s in ready if s not in failed], [s for s in failed if s in error]
 
     def connect(self, infos, timeout=10.0, **kwargs):
         return create_connection(
@@ -114,8 +117,9 @@ def test_the_first_address_wins_when_it_is_fast():
     assert sock.host == "v6" and len(world.sockets) == 1
 
 
-def test_a_refused_address_moves_on_at_once():
-    world = World(connects_after={"bad": 0.01, "good": 0.01}, errors={"bad": errno.ECONNREFUSED})
+@pytest.mark.parametrize("system", ["windows", "linux"])
+def test_a_refused_address_moves_on_at_once(system):
+    world = World(connects_after={"bad": 0.01, "good": 0.01}, errors={"bad": errno.ECONNREFUSED}, system=system)
     sock = world.connect([info(V4, "bad"), info(V4, "good")])
     assert sock.host == "good" and world.clock.t == pytest.approx(0.02)
 
@@ -134,8 +138,10 @@ def test_nothing_connects_within_the_timeout():
     assert all(s.closed for s in world.sockets) and world.clock.t == pytest.approx(2.0)
 
 
-def test_every_address_failing_raises_the_last_error():
-    world = World(connects_after={"a": 0.01, "b": 0.01}, errors={"a": errno.ECONNREFUSED, "b": errno.EHOSTUNREACH})
+@pytest.mark.parametrize("system", ["windows", "linux"])
+def test_every_address_failing_raises_the_last_error(system):
+    errors = {"a": errno.ECONNREFUSED, "b": errno.EHOSTUNREACH}
+    world = World(connects_after={"a": 0.01, "b": 0.01}, errors=errors, system=system)
     with pytest.raises(OSError) as caught:
         world.connect([info(V4, "a"), info(V4, "b")])
     assert caught.value.errno == errno.EHOSTUNREACH and all(s.closed for s in world.sockets)
