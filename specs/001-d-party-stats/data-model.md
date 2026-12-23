@@ -54,12 +54,15 @@ a failed read.
 
 ## Resource state (application, one per resource)
 
+All times are on the Clock port's monotonic time, which keeps counting while the computer sleeps
+(`adapters/system/clock.py`: Python's on Windows, `CLOCK_MONOTONIC` on macOS), so a sleep counts toward the 60 s
+rule, a Retry-After hold and the age of a reading.
+
 | Field | Type | Notes |
 |---|---|---|
 | reading | Count / Series / None | the last good reading |
-| read_at | wall-clock time / None | when the last good reading arrived (for the age note and the two-minute stale rule; the wall clock, so a sleep counts: macOS's monotonic clock stops while the computer sleeps) |
+| read_at | monotonic seconds / None | when the last good reading arrived (for the age note and the two-minute stale rule) |
 | last_attempt | monotonic seconds / None | the start of the last request, good or failed; the next request is never sooner than 60 s after it |
-| last_attempt_wall | wall-clock time / None | the same moment by the wall clock: after a wake-up, a minute that passed by the wall clock counts too |
 | failures | int | consecutive failures; 0 after a success |
 | next_due | monotonic seconds | the back-off: last attempt + 60 s after a success; + 60, 120, 240, 480 or 900 s after a failure; a wake-up may bring it forward |
 | validators | `etag`, `last_modified` (strings or None) | sent back as `If-None-Match` / `If-Modified-Since`; a `304` keeps the reading and counts as a success |

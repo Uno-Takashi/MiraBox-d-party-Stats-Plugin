@@ -35,7 +35,7 @@ class StatsSource(Protocol):
 
 class Clock(Protocol):
     def monotonic(self) -> float:
-        """Seconds that only go forward (for intervals)."""
+        """Seconds that only go forward and keep counting while the computer sleeps (intervals, ages)."""
 
     def now(self) -> dt.datetime:
         """The wall clock in UTC (for Retry-After dates)."""

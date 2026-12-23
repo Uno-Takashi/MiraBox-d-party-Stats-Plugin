@@ -166,6 +166,17 @@ Added by `speckit-plan` in step 5 (2026-12-24).
 - **Rationale**: the proxy's limit is per client, and the spec says the plugin waits before reading again.
 - **Alternatives considered**: per resource (the other resources would keep hitting a client that is over its limit).
 
+### A clock that counts sleep
+
+- **Decision**: the clock adapter's monotonic time is Python's `time.monotonic` on Windows and `CLOCK_MONOTONIC` on
+  macOS; the scheduler uses it for the 60 s rule, Retry-After holds and the ages of readings.
+- **Rationale**: Python's `time.monotonic` counts sleep on Windows (GetTickCount64) but not on macOS
+  (mach_absolute_time); Apple documents `CLOCK_MONOTONIC` as continuing to increment while the system is asleep
+  (upstream, not tried on a Mac). Without it, figures read before a long sleep would look fresh on a Mac and a
+  Retry-After hold would last longer than asked. The wall clock was tried first (review of 2026-12-24) and dropped:
+  a time synchronisation step could then cut the 60 s minimum short.
+- **Alternatives considered**: the wall clock (steps); the wall clock only on wake-up (still trusts a step).
+
 ### Proxies
 
 - **Decision**: a loopback test base never uses a proxy; the real base uses the system's proxy settings.

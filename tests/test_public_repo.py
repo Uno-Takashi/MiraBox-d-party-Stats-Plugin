@@ -107,7 +107,7 @@ def test_commits_are_checked_authors_messages_and_added_lines(monkeypatch):
 
     class Done:
         def __init__(self, stdout):
-            self.stdout = stdout
+            self.stdout = stdout.encode("utf-8")  # git writes bytes
 
     def run(args, **kwargs):
         return Done(next(v for k, v in outputs.items() if any(k in a for a in args)))
@@ -122,6 +122,44 @@ def test_commits_are_checked_authors_messages_and_added_lines(monkeypatch):
         "commit abc1234 a.md: macOS user folder: /Users/" + NAME,
         "commit abc1234 gr\u00fc\u00dfe.md: home folder: /home/" + NAME,
     ])  # fmt: skip
+
+
+def test_quoted_file_names_are_read():
+    assert scan_public.unquote("b/plain.md") == "b/plain.md"
+    assert scan_public.unquote('"b/q\\"uote.md"') == 'b/q"uote.md'
+    assert scan_public.unquote('"b/gr\\303\\274n.md"') == "b/gr\u00fcn.md"
+    assert scan_public.unquote('"b/tab\\there"') == "b/tab\there"
+
+
+def test_commits_are_scanned_in_a_real_repository(tmp_path):
+    def git(*args):
+        identity = ["-c", "user.name=Test", "-c", "user.email=noreply@example.com", "-c", "init.defaultBranch=main"]
+        subprocess.run(["git", *identity, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "diff.noprefix", "true")  # a setting that changes how diffs print file names
+    (tmp_path / "base.md").write_text("base\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    git("tag", "start")
+    git("switch", "-q", "-c", "side")
+    (tmp_path / "side.md").write_text("side\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "side")
+    git("switch", "-q", "main")
+    (tmp_path / "gr\u00fc\u00dfe \u00e4.md").write_text("see /home/" + NAME + "/a\n", encoding="utf-8")
+    (tmp_path / 'q"uote.md').write_text("open /Users/" + NAME + "/b\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "main")
+    git("merge", "-q", "--no-ff", "--no-commit", "side")
+    (tmp_path / "side.md").write_text("side\nC:\\Users\\" + NAME + "\\c\n", encoding="utf-8")  # only in the merge
+    git("add", "-A")
+    git("commit", "-q", "-m", "merge")
+    (tmp_path / "base.md").write_text("base\n", encoding="utf-8")
+    findings = scan_public.scan_commits("start..HEAD", root=tmp_path)
+    assert any("gr\u00fc\u00dfe \u00e4.md: home folder" in f for f in findings), findings
+    assert any('q"uote.md: macOS user folder' in f for f in findings), findings
+    assert any("side.md: Windows user folder" in f for f in findings), findings
 
 
 def test_the_command_line_reports_and_exits(capsys):

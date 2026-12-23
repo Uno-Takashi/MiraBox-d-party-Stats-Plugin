@@ -5,7 +5,6 @@ data-model.md ResourceState.last_attempt, next_due, failures, validators, subscr
 
 from __future__ import annotations
 
-import datetime as dt
 import threading
 
 import pytest
@@ -375,47 +374,6 @@ def test_the_worker_sleeps_through_a_retry_after_hold(source, log):
         scheduler.stop()
     held = [w for w in clock.waits if w > 0]
     assert held and all(295 <= w <= 300 for w in held) and len(clock.waits) < 30  # no spinning during the hold
-
-
-class MacClock(FakeClock):
-    """A clock whose monotonic time stops while the computer sleeps (macOS), while the wall clock goes on."""
-
-    def __init__(self):
-        super().__init__()
-        self.slept = 0.0
-
-    def now(self):
-        return super().now() + dt.timedelta(seconds=self.slept)
-
-    def sleep(self, seconds):
-        self.slept += seconds
-
-
-def test_ages_use_the_wall_clock_so_a_sleep_counts(source, log):
-    clock = MacClock()
-    scheduler = Scheduler(source, clock, log)
-    scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)
-    clock.advance(SETTLE)
-    drain(scheduler)
-    clock.advance(20)
-    clock.sleep(5 * 3600)  # the lid closes for five hours: monotonic time stands still
-    assert scheduler.view(stats.USER_ALIVE).age == pytest.approx(5 * 3600 + 20)
-
-
-def test_wake_allows_a_read_when_the_wall_clock_says_a_minute_passed(source, log):
-    clock = MacClock()
-    scheduler = Scheduler(source, clock, log)
-    scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)
-    clock.advance(SETTLE)
-    drain(scheduler)
-    clock.advance(20)
-    clock.sleep(3600)
-    assert drain(scheduler) == 0  # monotonic time alone says only 20 s passed
-    scheduler.wake()
-    assert drain(scheduler) == 1
-    clock.advance(20)
-    scheduler.wake()  # a second wake-up within the (wall-clock) minute does not read again
-    assert drain(scheduler) == 0
 
 
 def test_wake_makes_subscribed_resources_due_but_keeps_the_minute(scheduler, source, clock):

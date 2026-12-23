@@ -85,7 +85,30 @@ def decode(data: bytes) -> str | None:
 
 def _git(root: Path, *args: str) -> str:
     command = ["git", "-c", "core.quotePath=false", *args]  # file names as they are, not quoted octal escapes
-    return subprocess.run(command, cwd=root, capture_output=True, text=True, check=True).stdout
+    done = subprocess.run(command, cwd=root, capture_output=True, check=True)
+    return done.stdout.decode("utf-8", errors="replace")  # git writes UTF-8 whatever the system's code page
+
+
+_ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "a": "\a", "b": "\b", "f": "\f", "r": "\r", "v": "\v"}
+
+
+def unquote(name: str) -> str:
+    """A file name as git prints it in a diff header: as is, or C-quoted ("b/q\\"uote.md", octal escapes)."""
+    if not (len(name) >= 2 and name[0] == name[-1] == '"'):
+        return name
+    raw, out, i = name[1:-1], bytearray(), 0
+    while i < len(raw):
+        if raw[i] == "\\" and i + 1 < len(raw):
+            if raw[i + 1 : i + 4].isdigit() and len(raw[i + 1 : i + 4]) == 3:
+                out.append(int(raw[i + 1 : i + 4], 8))
+                i += 4
+                continue
+            out += _ESCAPES.get(raw[i + 1], raw[i + 1]).encode()
+            i += 2
+            continue
+        out += raw[i].encode()
+        i += 1
+    return out.decode("utf-8", errors="replace")
 
 
 def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
@@ -106,14 +129,24 @@ def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -
             findings += [f"commit {commit} message:" + f.split(":", 2)[2] for f in scan_text("message", message, words)]
     commit = path = ""
     in_header = False  # between "diff --git" and the first "@@": "+++ b/<path>" names the file
-    log = _git(root, "log", "-p", "--no-color", "--diff-merges=first-parent", "--format=%x00%h", revisions)
+    log = _git(
+        root, "log", "-p", "--no-color", "--diff-merges=first-parent", "--src-prefix=a/", "--dst-prefix=b/",
+        "--format=%x00%h", revisions,
+    )  # fmt: skip
     for line in log.splitlines():
         if line.startswith("\0"):
             commit, path, in_header = line[1:], "", False
         elif line.startswith("diff --git "):
             path, in_header = "", True
         elif in_header and line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else ""
+            name = unquote(line[4:].rstrip("\t"))  # git ends a name that holds a space with a tab
+            if name == "/dev/null":
+                path = ""
+            elif name.startswith("b/"):
+                path = name[2:]
+            else:
+                path = "<unreadable file name>"
+                findings.append(f"commit {commit}: a file name the scan cannot read ({line[4:]}): check it by hand")
         elif line.startswith("@@"):
             in_header = False
         elif not in_header and line.startswith("+") and path:

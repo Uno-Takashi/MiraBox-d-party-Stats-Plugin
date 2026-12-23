@@ -18,6 +18,23 @@ def test_the_clock_runs_and_can_run_faster():
     assert normal.now().tzinfo is not None
 
 
+def test_the_monotonic_time_counts_sleep_on_macos(monkeypatch):
+    import time
+
+    from dparty_stats.adapters.system import clock as module
+
+    assert module.sleep_counting_clock("win32") is time.monotonic
+    if hasattr(time, "CLOCK_MONOTONIC"):
+        calls = []
+        monkeypatch.setattr(time, "clock_gettime", lambda which: calls.append(which) or 42.0)
+        assert module.sleep_counting_clock("darwin")() == 42.0 and calls == [time.CLOCK_MONOTONIC]
+
+
+def test_a_given_source_drives_the_clock():
+    ticks = iter([100.0, 103.0])
+    assert SystemClock(scale=10, source=lambda: next(ticks)).monotonic() == 130.0
+
+
 def test_waits_are_scaled_and_end_early_when_woken():
     fast = SystemClock(scale=100)
     event = threading.Event()
