@@ -13,8 +13,8 @@ plugins folder.
 - Internet access to `https://d-party.net` and a browser, to compare the figures with
   [d-party.net/stats](https://d-party.net/stats). No account or token is needed.
 - The plugin zip `com.unotakashi.d-party-stats.sdPlugin.zip`, from the
-  [latest release](https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin/releases/latest) or, before the first
-  release, from the `release-files` artifact of a CI run.
+  [latest release](https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin/releases/latest) (or, for unreleased
+  changes, from the `release-files` artifact of a CI run).
 
 ## Install
 
