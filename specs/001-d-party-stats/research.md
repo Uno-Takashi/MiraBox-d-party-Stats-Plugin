@@ -1,11 +1,13 @@
 # Research: d-party Stats
 
 Phase 0 of the plan. This part is the feasibility check (step 2 of the Stream Dock skill), written before
-`speckit-plan`; the plan adds its own decisions under "Plan decisions". Checked on 2026-12-24.
+`speckit-plan`; the plan adds its own decisions under "Plan decisions". Checked on 2026-12-24; verdict approved by
+the user on 2026-12-24.
 
 ## Feasibility verdict
 
-- **Decision**: **Go** (proposed; waiting for the user's approval).
+- **Decision**: **Go**, approved by the user on 2026-12-24 (chosen from Go / Go with limits / Stop, together with
+  the spec and the design picks, all as recommended).
 - **Rationale**: every figure the spec asks for is served by d-party's own statistics API, the same API the
   stats page uses: public `GET` endpoints with no authentication, reachable over plain HTTPS from Windows and
   macOS with no elevation, driver or other app. Three endpoints were probed read-only and answered as the schema
@@ -118,4 +120,75 @@ no cookies.
 
 ## Plan decisions
 
-Added by `speckit-plan` in step 5.
+Added by `speckit-plan` in step 5 (2026-12-24).
+
+### HTTP client: the standard library
+
+- **Decision**: `urllib.request` with an opener that has no cookie handler and a redirect handler that refuses every
+  redirect; TLS roots from certifi; a 10 s timeout; at most 256 KiB read.
+- **Rationale**: seven small `GET`s need no HTTP library; refusing redirects keeps every request on the host the
+  gate approved; certifi gives the frozen macOS binary the same roots as Windows (as in the GitHub Monitor plugin).
+- **Alternatives considered**: `requests` or `httpx` (more dependencies and licences to bundle for no gain); following
+  redirects (a redirect could leave the allowed host).
+
+### One scheduler for every resource
+
+- **Decision**: one scheduler entry per resource (endpoint and `days`), shared by all controls, read by one worker
+  thread one at a time; the next read of a resource is never sooner than 60 s after its last attempt; a new
+  subscription waits 0.6 s before it is due.
+- **Rationale**: FR-007 and FR-008 and constitution II; the settle delay makes a fast series of knob turns read only
+  the period left showing (spec story 2, scenario 4) at the cost of 0.6 s.
+- **Alternatives considered**: one poller thread per control (duplicate requests); a fixed global tick reading
+  everything (reads hidden resources).
+
+### Trend series read once for both windows
+
+- **Decision**: the per-day series are always read with `days=30`; the 7-day window shows the last 7 items.
+- **Rationale**: one resource instead of two per series, and switching the window is instant without a request.
+- **Alternatives considered**: `days=7` and `days=30` as separate resources (twice the requests, a `--` after each
+  switch).
+
+### Back-off and Retry-After
+
+- **Decision**: after the n-th consecutive failure wait 60, 120, 240, 480, then 900 s; on `429` or `503` wait at least
+  `Retry-After` (seconds or an HTTP date), clamped to 3600 s.
+- **Rationale**: four reads per resource during a 10-minute outage and fresh figures within 15 minutes after it
+  (SC-004); never a tight loop.
+- **Alternatives considered**: a fixed 60 s retry (keeps loading a struggling service); no cap on `Retry-After` (a
+  wrong header could silence the plugin for days).
+
+### Conditional requests ready, not relied on
+
+- **Decision**: store `ETag` and `Last-Modified` when an answer carries them and send them back; treat `304` as a
+  good read.
+- **Rationale**: constitution II asks for it; the probes found no such header today, so the code is exercised by the
+  fake server only.
+- **Alternatives considered**: leaving it out until d-party sends the headers (the constitution would then need an
+  exception).
+
+### Test and development switches
+
+- **Decision**: `DPARTY_STATS_BASE_URL` (a loopback base only), `DPARTY_STATS_SIMULATOR=1` (invented figures, no
+  network), `DPARTY_STATS_OPEN_LOG` (presses append the page address to a file instead of starting a browser),
+  `DPARTY_STATS_TIME_SCALE` (makes the scheduler's clock run faster so the end-to-end test can see a 60 s interval
+  and a back-off in seconds; honoured only with the simulator or a loopback base, never against d-party.net), and
+  `PLUGIN_LOG_DIR` (where the log goes, as in the skill's template).
+- **Rationale**: the end-to-end test and the binary's smoke test must run without d-party.net, a browser or a minute
+  of waiting, while the real plugin can never be made to poll the real service faster.
+- **Alternatives considered**: a shorter interval setting (could be pointed at the real service); no time scale (the
+  end-to-end test would wait minutes, or could not check the interval at all).
+
+### Pictures: Pillow's built-in font
+
+- **Decision**: draw with Pillow's built-in scalable font at twice the size and scale down, ASCII text only; figures
+  come as candidate strings and the renderer draws the first that fits.
+- **Rationale**: no font file to bundle or license; the same look on Windows and macOS; the GitHub Monitor plugin
+  does the same on the same device.
+- **Alternatives considered**: bundling a font (a licence to carry, little gain for digits and capitals); SVG images
+  (`setImage` with SVG is upstream-only).
+
+### Pages open with the system browser
+
+- **Decision**: Python's `webbrowser` from the plugin process; `showAlert` when it reports failure.
+- **Rationale**: works the same on Windows and macOS; `openUrl` is upstream-only in the skill's notes.
+- **Alternatives considered**: Stream Dock's `openUrl` (unverified here).
