@@ -39,10 +39,10 @@ All are `GET`, read only, JSON answers.
 | users connected | `GET /api/v1/statistics/user-alive-count` | `{"data": {"count": int}}` | live | real service, 2026-12-24 |
 | rooms open | `GET /api/v1/statistics/room-alive-count` | `{"data": {"count": int}}` | live | real service, 2026-12-24 |
 | users in a period | `GET /api/v1/statistics/user-all-count?days=<d>` | `{"data": {"count": int}}` | totals | real service (`days=365`), 2026-12-24 |
-| rooms in a period | `GET /api/v1/statistics/room-all-count?days=<d>` | `{"data": {"count": int}}` | totals | schema only |
-| reactions in a period | `GET /api/v1/statistics/reaction-all-count?days=<d>` | `{"data": {"count": int}}` | totals | schema only |
-| entries per day | `GET /api/v1/statistics/active-user-per-day?days=30` | `{"data": [{"day": "YYYY-MM-DD", "count": int}, ...]}` | trend (entries) | schema only |
-| rooms per day | `GET /api/v1/statistics/active-room-per-day?days=30` | the same shape | trend (rooms) | schema only |
+| rooms in a period | `GET /api/v1/statistics/room-all-count?days=<d>` | `{"data": {"count": int}}` | totals | real service, 2026-12-24 (device check) |
+| reactions in a period | `GET /api/v1/statistics/reaction-all-count?days=<d>` | `{"data": {"count": int}}` | totals | real service, 2026-12-24 (device check) |
+| entries per day | `GET /api/v1/statistics/active-user-per-day?days=30` | `{"data": [{"day": "YYYY-MM-DD", "count": int}, ...]}` | trend (entries) | real service, 2026-12-24 (device check) |
+| rooms per day | `GET /api/v1/statistics/active-room-per-day?days=30` | the same shape | trend (rooms) | real service, 2026-12-24 (device check) |
 
 `<d>` is one of 1, 7, 30, 365 in the code; the gate accepts any integer from 1 to 365 written in plain digits, the
 range the API documents. No other query parameter is sent or allowed.
@@ -90,7 +90,7 @@ for 5 minutes.
 
 ## Untested
 
-- `room-all-count`, `reaction-all-count` and the two per-day series on the real service (their shapes come from the
-  schema; the device check with the user covers them).
+- None of the seven requests is untested on the real service any more: the device check of 2026-12-24 read all of
+  them (the user confirmed the pictures).
 - `304`, `429` and `503` from the real service (never provoked on purpose; the fake server covers them).
 - macOS.
