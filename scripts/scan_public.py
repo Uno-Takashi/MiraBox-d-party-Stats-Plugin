@@ -37,7 +37,9 @@ FOLDERS = {
 }
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 ALLOWED_EMAILS = re.compile(
-    r"(^noreply@|^no-reply@|@users\.noreply\.github\.com$|@example\.(?:com|org|net)$)", re.IGNORECASE
+    # no-reply addresses, documentation domains, and placeholder local parts such as a URL's "user@" in a test
+    r"(^noreply@|^no-reply@|@users\.noreply\.github\.com$|@example\.(?:com|org|net)$|^(?:user|someone|name|you)@)",
+    re.IGNORECASE,
 )
 # Licence texts of bundled software carry their authors' addresses; they are not ours to scan for e-mail.
 LICENCE_FILES = re.compile(r"^(THIRD_PARTY_NOTICES\.md|packaging/licenses/.*)$")
@@ -80,20 +82,34 @@ def decode(data: bytes) -> str | None:
         return None
 
 
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+
+
 def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
-    """Author and committer names and addresses of the commits in `revisions` (for example origin/main..HEAD)."""
-    out = subprocess.run(
-        ["git", "log", "--format=%h%x00%an%x00%ae%x00%cn%x00%ce", revisions],
-        cwd=root, capture_output=True, text=True, check=True,
-    ).stdout  # fmt: skip
-    findings = []
+    """What the commits in `revisions` (for example origin/main..HEAD) would publish: their authors and committers,
+    their messages and every line they add (also lines a later commit removes again)."""
+    words = list(words)
     lowered_words = [w.lower() for w in words if w]
-    for line in out.splitlines():
+    findings = []
+    for line in _git(root, "log", "--format=%h%x00%an%x00%ae%x00%cn%x00%ce", revisions).splitlines():
         commit, *people = line.split("\0")
         for value in people:
             if EMAIL.fullmatch(value) and not ALLOWED_EMAILS.search(value):
                 findings.append(f"commit {commit}: e-mail address: {value}")
             findings += [f"commit {commit}: listed word" for w in lowered_words if w in value.lower()]
+    for record in _git(root, "log", "--format=%h%x00%B%x1e", revisions).split("\x1e"):
+        commit, _, message = record.strip("\n").partition("\0")
+        if commit:
+            findings += [f"commit {commit} message:" + f.split(":", 2)[2] for f in scan_text("message", message, words)]
+    commit = path = ""
+    for line in _git(root, "log", "-p", "--no-color", "--format=%x00%h", revisions).splitlines():
+        if line.startswith("\0"):
+            commit = line[1:]
+        elif line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else ""
+        elif line.startswith("+") and path:
+            findings += [f"commit {commit} {path}:" + f.split(":", 2)[2] for f in scan_text(path, line[1:], words)]
     return sorted(set(findings))
 
 

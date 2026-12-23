@@ -88,8 +88,8 @@ domain  <-  application  <-  adapters  <-  composition root (src/dparty_stats/ma
   User-Agent.
 - **The 60-second rule** (constitution II). Each resource (endpoint and `days`) is read at most once every 60 s,
   however many controls show it; one worker thread reads one request at a time; only resources a visible control
-  subscribes to are read; back-off 60, 120, 240, 480, then 900 s; `Retry-After` on `429` and `503` obeyed up to
-  3600 s, counted from the answer and never shortened by a wake-up; `ETag` / `Last-Modified` sent back when present;
+  subscribes to are read; back-off 60, 120, 240, 480, then 900 s; `Retry-After` on `429` and `503` holds every resource
+  up to 3600 s, counted from the answer and never shortened by a wake-up; `ETag` / `Last-Modified` sent back when present;
   User-Agent with the version; a 10 s timeout for the whole request (an abandoned request sends nothing more); no
   proxy for a loopback base. Never add a setting or a switch that polls faster: `DPARTY_STATS_TIME_SCALE` works only
   with the simulator or a loopback base.
@@ -131,7 +131,7 @@ domain  <-  application  <-  adapters  <-  composition root (src/dparty_stats/ma
 - The packaged Windows plugin has no console; logs go to `logs/plugin.log` next to the executable
   (`PLUGIN_LOG_DIR` moves them). The macOS binary is a console build (no Terminal window is expected; not observed).
 - d-party sends no `ETag`, `Last-Modified` or `Cache-Control` today, so conditional requests are exercised only by
-  the fake server. It caches period totals and daily series for 5 minutes by default, so those lag a little.
+  the fake server. Its source caches period totals and daily series for 5 minutes by default, so those lag a little.
 - The per-day series are always read with `days=30`; the 7-day window is the last 7 days of it. "Today" is the last
   day of the series (d-party's calendar), never the computer's clock.
 - A redirect is a failed read (not followed); so is any answer that does not parse exactly as `data-model.md` says.

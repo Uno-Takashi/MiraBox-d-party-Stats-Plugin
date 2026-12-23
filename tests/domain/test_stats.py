@@ -70,7 +70,7 @@ def test_a_count_is_parsed(n):
         _body({"data": {"count": -1}}),
         _body({"data": {"count": 10**12}}),
         _body({"data": [{"day": "2026-12-24", "count": 1}]}),
-        _body({"message": "days パラメータは 1〜365 の整数で指定してください"}),
+        _body({"message": "days must be an integer from 1 to 365"}),  # the shape of d-party's 400 answer
     ],
 )
 def test_an_unexpected_count_is_refused(body):

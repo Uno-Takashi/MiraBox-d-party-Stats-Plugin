@@ -9,7 +9,7 @@
    THIRD_PARTY_LICENSES.txt (the full licence texts of what the binaries bundle, written by scripts/licenses.py after
    each build; the zip joins the files of the binaries it carries), ready to unpack into MiraBox Stream Dock's
    plugins folder. Logs, any *.env file and binaries left in the folder by a local test are never packed.
-   --require-all (releases) fails unless both binaries are given.
+   --require-all (releases) fails unless both binaries and the licence texts of both builds are given.
 
 The project version must agree in pyproject.toml, the manifest and src/dparty_stats/_version.py.
 """
@@ -125,7 +125,7 @@ def package_plugin(
     texts = joined_licenses(licenses)
     if require_all:
         for system in ("windows", "macos"):
-            if f"binaries for {system}".encode() not in texts:
+            if f" binary for {system}-".encode() not in texts:  # the first line scripts/licenses.py writes
                 raise SystemExit(f"a release zip needs the licence texts of the {system} build too (--licenses)")
     files = plugin_files(root)
     out.parent.mkdir(parents=True, exist_ok=True)

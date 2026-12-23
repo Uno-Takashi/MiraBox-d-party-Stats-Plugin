@@ -34,7 +34,7 @@ the user on 2026-12-24.
 - Limits: the reverse proxy limits `/api/` to 20 requests per second per client with a burst of 50 (from the
   repository's nginx configuration, not probed); the backend caches period statistics for `STATS_CACHE_SECONDS`
   (default 300). The plugin's own limit is far lower: at most one read per distinct figure per 60 seconds.
-- Operating systems: Windows 11 (probed from this machine with `curl`; the plugin is not built yet); macOS expected
+- Operating systems: Windows 11 (probed with `curl`, then the plugin built and run on the device, 2026-12-24); macOS expected
   (plain HTTPS), built and tested by CI only.
 - Stream Dock: N4 Pro E: keys 144x144, knob segment 176x112, Stream Dock 3.10.206 (verified by the skill's
   plugins); `touchTap` and `openUrl` are upstream-only in the skill's notes and were used by the GitHub Monitor
@@ -72,13 +72,13 @@ the user on 2026-12-24.
 All answer `200` with JSON. `days` is optional, an integer from 1 to 365 (default 365); anything else answers
 `400` with `{"message": ...}`.
 
-| Path under `/api/v1/statistics/` | `days` | Answer | Stats page label | Spec |
+| Path under `/api/v1/statistics/` | `days` | Answer | Stats page label (in English) | Spec |
 |---|---|---|---|---|
-| `user-alive-count` | no | `{"data": {"count": int}}` | users connected (接続中ユーザー) | story 1 |
-| `room-alive-count` | no | `{"data": {"count": int}}` | rooms open (接続中ルーム) | story 1 |
-| `user-all-count` | yes | `{"data": {"count": int}}`, users created in the period | users (累計ユーザー) | story 2 |
-| `room-all-count` | yes | `{"data": {"count": int}}`, rooms created in the period | rooms (累計ルーム) | story 2 |
-| `reaction-all-count` | yes | `{"data": {"count": int}}`, reactions in the period | reactions (累計リアクション) | story 2 |
+| `user-alive-count` | no | `{"data": {"count": int}}` | users connected | story 1 |
+| `room-alive-count` | no | `{"data": {"count": int}}` | rooms open | story 1 |
+| `user-all-count` | yes | `{"data": {"count": int}}`, users created in the period | users | story 2 |
+| `room-all-count` | yes | `{"data": {"count": int}}`, rooms created in the period | rooms | story 2 |
+| `reaction-all-count` | yes | `{"data": {"count": int}}`, reactions in the period | reactions | story 2 |
 | `active-user-per-day` | yes | `{"data": [{"day": "YYYY-MM-DD", "count": int}, ...]}`, room entries per day, every day from the start of the period to today, oldest first | daily chart, users | story 3 |
 | `active-room-per-day` | yes | same shape, rooms created per day | daily chart, rooms | story 3 |
 | `reaction-count`, `effect-count` | yes | per-type counts | reactions and effects by type | out of scope |
@@ -104,8 +104,11 @@ no cookies.
   2026-12-24.
 - Verified on the device (N4 Pro E, MiraBox Stream Dock 3.10.206, Windows 11, 2026-12-24): the plugin, built on this
   PC with PyInstaller and installed into Stream Dock's plugins folder, registered and read d-party.net; the user
-  placed the actions and confirmed the pictures and the controls ("display OK").
-- Verified from the source only: the other eight endpoints' shapes, the 5-minute cache, the proxy's limit.
+  placed the actions and confirmed the pictures and the controls ("display OK"). After the address race was added,
+  the log showed every visible resource read exactly every 60 s (six resources, 05:33 to 05:40, no warning or
+  error).
+- Verified from the source only: the shapes of the four endpoints the plugin does not use, the 5-minute cache, the
+  proxy's limit, the days without data filled with 0.
 - Not verified: macOS (no Mac here: CI only); the behaviour under a `429` or `503` from the real service (never
   provoked on purpose; the fake d-party covers it).
 
@@ -137,13 +140,31 @@ Added by `speckit-plan` in step 5 (2026-12-24).
 ### The whole-request timeout
 
 - **Decision**: run each request on a helper thread and wait at most 10 s for it; a request still running then is
-  abandoned: its sockets are shut down and its connection class refuses to send anything more. Added after the
+  abandoned: its sockets (registered as soon as they exist, the TLS one before its handshake) are shut down and its
+  connection class refuses to send anything more; at most a TCP connect already under way completes and is closed
+  at once. Added after the
   review of 2026-12-24.
 - **Rationale**: urllib's timeout applies to each socket operation, so slow headers or several addresses could hold
   the only worker for much longer than 10 s (measured: 3 s with a 0.5 s timeout); DNS cannot be interrupted at all.
   The guard keeps "one request at a time" even when a late DNS answer arrives for an abandoned request.
 - **Alternatives considered**: a timer that only closes sockets (cannot stop DNS or a connect before the socket
   exists); setting the remaining time before every socket operation (needs http.client internals, still not DNS).
+
+### Racing the addresses (Happy Eyeballs)
+
+- **Decision**: connect with connect.py's race (RFC 8305): the address families alternate, a new attempt starts every
+  250 ms or as soon as one fails, the first connection made wins and the others are closed.
+- **Rationale**: on the device PC (Windows 11, 2026-12-24) IPv6 connects to d-party.net timed out (5 s each in a
+  probe) while IPv4 connected in 0.03 s; `socket.create_connection` tries the addresses in turn, so every read of the
+  installed plugin timed out although curl, which races the addresses, answered in 0.7 s.
+- **Alternatives considered**: IPv4 only (breaks IPv6-only networks); a shorter connect timeout per address (still
+  slow, and wrong on slow links); asyncio's happy eyeballs (the client is synchronous).
+
+### Retry-After holds every resource
+
+- **Decision**: a `Retry-After` on any resource stops every read until it has passed (review of 2026-12-24).
+- **Rationale**: the proxy's limit is per client, and the spec says the plugin waits before reading again.
+- **Alternatives considered**: per resource (the other resources would keep hitting a client that is over its limit).
 
 ### Proxies
 

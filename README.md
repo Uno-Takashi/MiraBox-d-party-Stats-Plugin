@@ -28,7 +28,7 @@ key acts when released; a knob acts when a press is released and on every turn s
   read. The new period or window is saved with the control and comes back after Stream Dock restarts.
 - On a totals knob, turning quickly through several periods reads only the period you stop at.
 - "Today" and the days of the trend follow d-party's own calendar, not your computer's clock. Days on which d-party
-  has no data show as empty bars.
+  has no data show as empty bars (d-party's source fills them with 0).
 - A figure too long for its picture is shortened: 52,827 stays whole where five digits fit, 486,301 becomes 486.3k
   or 486k, 1,234,567 becomes 1.235M or 1.23M.
 - Tapping the control bar above a knob does the same as pressing the knob, where Stream Dock reports the tap
@@ -101,8 +101,9 @@ Dock.
   are visible on the device: nothing is read for another Stream Dock page or profile. A control that comes back
   shows the figures already read at once and reads again those older than a minute.
 - **Slower when something is wrong.** After a failed read the next try of that statistic waits 60, 120, 240, 480 and
-  then 900 seconds (15 minutes). When d-party answers 429 or 503 with a `Retry-After` header, the plugin waits at
-  least that long (at most an hour).
+  then 900 seconds (15 minutes). When d-party answers 429 or 503 with a `Retry-After` header, the plugin reads
+  nothing at all for at least that long (at most an hour), even after the computer wakes up. Figures more than two
+  minutes old are shown faded with their age until they are read again.
 - **How much.** One knob of each action and three keys make 6 to 9 requests a minute; every period and both series
   visible at once make 16.
 - **What it sends.** Only `GET` requests to seven paths under `https://d-party.net/api/v1/statistics/`
@@ -110,12 +111,15 @@ Dock.
   `active-user-per-day`, `active-room-per-day`), with no query but `days`. Every request passes one allow-list in
   the code ([src/dparty_stats/domain/gate.py](src/dparty_stats/domain/gate.py)), documented in
   [specs/001-d-party-stats/contracts/d-party.md](specs/001-d-party-stats/contracts/d-party.md). Each request names
-  the plugin and its version in its User-Agent, has a 10-second timeout, and does not follow redirects.
+  the plugin and its version in its User-Agent, has a 10-second timeout for the whole request, and does not follow
+  redirects. It uses the system's proxy settings, like a browser; a dead IPv6 route does not hold it up, because the
+  plugin tries d-party's IPv4 and IPv6 addresses side by side.
 - **What it never sends.** No `POST`, `PUT`, `PATCH` or `DELETE`; no other part of d-party (rooms, bookmarks,
   history, sessions, announcements, the admin site); no cookies, credentials or tokens (it has none); no telemetry.
 - **A press** opens the stats page in your default browser; the plugin itself sends nothing for it.
-- **Lag.** d-party keeps period totals and daily series for 5 minutes (its default) before it counts them again, so
-  those figures can be a few minutes behind; the live figures are counted on every request.
+- **Lag.** According to d-party's source code, it keeps period totals and daily series for 5 minutes (its default)
+  before it counts them again, so those figures can be a few minutes behind; the live figures are counted on every
+  request.
 
 The rules behind this: [.specify/memory/constitution.md](.specify/memory/constitution.md).
 
@@ -131,7 +135,7 @@ and stop, each read (the resource, "ok" or "not modified", and how long it took)
 | The actions do not appear | Check that `com.unotakashi.d-party-stats.sdPlugin` is a folder directly in the plugins folder, then quit Stream Dock completely and start it again: it reads new plugins only at start-up. |
 | `--` with OFFLINE | d-party could not be reached. Check the network and https://d-party.net/stats; the plugin keeps trying (up to every 15 minutes) and the figures appear when a read succeeds. The log names the reason. |
 | Faded figures with "Nm ago" | The last reads failed; the figures shown are the last good ones. Nothing to do: they update when d-party answers again. |
-| Totals or trend differ from the stats page for a few minutes | d-party recounts them every 5 minutes; the plugin reads them every minute. |
+| Totals or trend differ from the stats page for a few minutes | d-party recounts them every 5 minutes (from its source code); the plugin reads them every minute. |
 | A press does nothing and the control flashes a warning | No browser could be started; set a default browser. |
 | macOS: the plugin does not start | Clear the quarantine flag (Install, step 3). |
 

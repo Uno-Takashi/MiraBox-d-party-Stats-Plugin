@@ -6,14 +6,14 @@ raced (connect.py), so a dead IPv6 route does not stall a read. A loopback test 
 never goes through a proxy; the real base uses the system's proxy settings like a browser would.
 
 The timeout covers the whole request: the request runs on a helper thread and the caller waits at most TIMEOUT
-seconds. A request that is still running then is abandoned: its sockets are shut down and it can no longer send
-anything, so a late DNS answer or connect cannot put a second request in flight. Failures become FetchFailed with a
-reason that is safe to log.
+seconds. A request that is still running then is abandoned: its sockets, registered as soon as they exist (the TLS
+socket before its handshake), are shut down and it sends nothing more, so a late DNS answer or connect cannot put a
+second request in flight (at most a TCP connect already under way completes, and is closed at once). Failures become
+FetchFailed with a reason that is safe to log.
 """
 
 from __future__ import annotations
 
-import functools
 import http.client
 import socket
 import ssl
@@ -85,18 +85,32 @@ class _Guard:
 
 
 def _guarded(base: type, guard: _Guard) -> type:
-    """An http.client connection class that races the host's addresses (connect.py), registers its socket with
-    `guard` and sends nothing once abandoned."""
+    """An http.client connection class that races the host's addresses (connect.py), registers each socket with
+    `guard` as soon as it exists (the TCP socket before any proxy tunnel, the TLS socket before its handshake), and
+    sends nothing once abandoned."""
 
     class Guarded(base):
         def __init__(self, *args, **kwargs) -> None:
             super().__init__(*args, **kwargs)
-            self._create_connection = functools.partial(create_connection, check=guard.check)
+
+            def connect_and_register(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+                sock = create_connection(address, timeout, source_address, check=guard.check)
+                guard.opened(sock)  # shut at once if the request was abandoned meanwhile
+                return sock
+
+            self._create_connection = connect_and_register
 
         def connect(self) -> None:
             guard.check()
-            super().connect()
-            guard.opened(self.sock)
+            if not isinstance(self, http.client.HTTPSConnection):
+                super().connect()
+                return
+            http.client.HTTPConnection.connect(self)  # TCP (and a proxy tunnel), registered above
+            server_hostname = self._tunnel_host or self.host
+            tls = self._context.wrap_socket(self.sock, server_hostname=server_hostname, do_handshake_on_connect=False)
+            self.sock = tls
+            guard.opened(tls)  # abandoning now cuts the handshake short
+            tls.do_handshake()
 
         def send(self, data) -> None:
             guard.check()

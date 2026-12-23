@@ -163,7 +163,7 @@ code exists.
 ## Review fixes (appended 2026-12-24, after the first review of the pull request)
 
 - [x] T071 Make the client's 10 s timeout cover the whole request (a helper thread; an abandoned request shuts its sockets and sends nothing more) and add a slow-headers test in `tests/adapters/dparty/test_client.py`
-- [x] T072 Keep `Retry-After` apart from the back-off (`data-model.md ResourceState.retry_until`), count it from the answer, never shorten it on wake, and cap its digits, in `src/dparty_stats/application/scheduler.py` and `src/dparty_stats/domain/backoff.py`
+- [x] T072 Keep `Retry-After` apart from the back-off (`data-model.md Scheduler.retry_until`, for every resource), count it from the answer, never shorten it on wake, and cap its digits, in `src/dparty_stats/application/scheduler.py` and `src/dparty_stats/domain/backoff.py`
 - [x] T073 Fit today's figure on the trend knob so its caption clears the window label (`trend_today` in `src/dparty_stats/adapters/render/pictures.py`) with a test
 - [x] T074 Hide a control under its drawing lock (`src/dparty_stats/adapters/streamdock/actions.py`); match whole strings in the gate, stats and controls regexes
 - [x] T075 No proxy for a loopback base; the real base keeps the system proxy settings (`contracts/d-party.md`)
@@ -172,6 +172,12 @@ code exists.
 - [x] T078 Write regular-file modes and a Unix origin into the zip (`scripts/package.py`); upload the build's `PKG-00.toc`; record this plugin's Windows file list in `tests/data/`
 - [x] T079 Close the gaps of `scripts/scan_public.py` (paths without a trailing slash, WSL paths, UTF-16 files, commit authors with `--commits`)
 - [x] T080 Correct the leftovers from the GitHub Monitor plugin (release notes, runbooks, templates) and the Spec Kit documents (constitution 1.0.1: CI on pull requests and pushes to `main`)
+
+- [x] T081 Race the host's addresses (`src/dparty_stats/adapters/dparty/connect.py`, RFC 8305) so a dead IPv6 route cannot stall reads, with `tests/adapters/dparty/test_connect.py`
+- [x] T082 Fix the release packager's check of the licence texts (`scripts/package.py` against the header `scripts/licenses.py` writes) and build the test fixture with `licenses.render`
+- [x] T083 Register sockets with the guard as soon as they exist (the TLS socket before its handshake); a test that a request abandoned during connect never reaches the server
+- [x] T084 A broken Retry-After date never stops the back-off; a reading older than two minutes is drawn stale; ages in days from two days; the smoke test reports a plugin that does not exit
+- [x] T085 `scripts/scan_public.py --commits` also scans commit messages and every added line; the end-to-end test checks the 30 bars and a new day
 
 ## Dependencies & Execution Order
 

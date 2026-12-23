@@ -222,3 +222,55 @@ def test_connections_race_the_hosts_addresses(fake, monkeypatch):
     monkeypatch.setattr(module, "create_connection", recording)
     assert DPartyClient(fake.base).fetch(stats.USER_ALIVE, None, None).reading == Count(10)
     assert used and used[0][1]  # connect.py's race, with the guard's check
+
+
+def test_a_request_abandoned_during_connect_never_reaches_the_server(fake, monkeypatch):
+    import threading
+    import time
+
+    from dparty_stats.adapters.dparty import client as module
+
+    real = module.create_connection
+    connected = threading.Event()
+
+    def slow(address, *args, **kwargs):
+        sock = real(address, *args, **kwargs)
+        time.sleep(0.6)  # the TCP connection completes long after the 0.2 s deadline
+        connected.set()
+        return sock
+
+    monkeypatch.setattr(module, "create_connection", slow)
+    with pytest.raises(FetchFailed, match="timeout"):
+        DPartyClient(fake.base, timeout=0.2).fetch(stats.USER_ALIVE, None, None)
+    assert connected.wait(2)
+    time.sleep(0.3)  # give an unguarded request the time to arrive
+    assert fake.requests == []
+
+
+def test_https_registers_the_tls_socket_before_its_handshake(monkeypatch):
+    import http.client
+
+    from dparty_stats.adapters.dparty import client as module
+
+    guard = module._Guard()
+    order = []
+
+    class Raw:
+        def setsockopt(self, *args):
+            pass
+
+    class Tls:
+        def do_handshake(self):
+            order.append("handshake")
+
+    class Context:
+        def wrap_socket(self, sock, server_hostname, do_handshake_on_connect):
+            assert not do_handshake_on_connect and server_hostname == "d-party.net"
+            order.append("wrapped")
+            return Tls()
+
+    monkeypatch.setattr(module, "create_connection", lambda *a, **k: Raw())
+    monkeypatch.setattr(guard, "opened", lambda sock: order.append(type(sock).__name__))
+    connection = module._guarded(http.client.HTTPSConnection, guard)("d-party.net", context=Context())
+    connection.connect()
+    assert order == ["Raw", "wrapped", "Tls", "handshake"]

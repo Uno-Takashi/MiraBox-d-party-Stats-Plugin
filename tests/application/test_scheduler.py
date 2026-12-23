@@ -280,6 +280,19 @@ def test_wake_does_not_cancel_a_wait_the_service_asked_for(scheduler, source, cl
     assert drain(scheduler) == 1
 
 
+def test_a_wait_the_service_asked_for_holds_every_resource(scheduler, source, clock):
+    source.answers["room-alive"] = FetchFailed("HTTP 429", retry_after="300")  # the proxy's limit is per client
+    scheduler.subscribe("ctx", LIVE, lambda: None)
+    clock.advance(SETTLE)
+    drain(scheduler)  # room-alive first (the order of keys), then user-alive is held too
+    assert source.keys() == ["room-alive"]
+    source.answers["room-alive"] = Count(6)
+    clock.advance(299)
+    assert drain(scheduler) == 0
+    clock.advance(1)
+    assert drain(scheduler) == 2 and sorted(source.keys()[1:]) == ["room-alive", "user-alive"]
+
+
 def test_retry_after_counts_from_the_answer_not_the_request(source, clock, log):
     def slow_503(resource, etag, last_modified):
         clock.advance(8)  # the answer arrives 8 s after the request started

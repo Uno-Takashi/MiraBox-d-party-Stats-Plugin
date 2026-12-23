@@ -30,6 +30,8 @@ def figure(n: int | None) -> tuple[str, ...]:
 
 
 def age(seconds: float) -> str:
-    """How old a reading is: "3m ago", or "2h ago" from an hour."""
+    """How old a reading is: "3m ago", "2h ago" from an hour, "3d ago" from two days (at most "99d ago")."""
     minutes = max(0, int(round(seconds, 3) // 60))  # round first: 59.9999999 s of float arithmetic is a minute
+    if minutes >= 48 * 60:
+        return f"{min(minutes // (24 * 60), 99)}d ago"
     return f"{minutes // 60}h ago" if minutes >= 60 else f"{minutes}m ago"

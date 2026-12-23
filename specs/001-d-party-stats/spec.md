@@ -143,8 +143,8 @@ of bars and their relative heights for both windows, and the series switch from 
   come back, figures less than 60 seconds old are shown at once and older ones are refreshed.
 - **A period changed while its figures are being read**: the answer for the old period is kept for later but
   does not replace the figures of the new one.
-- **Figures too long to fit**: large figures are shortened (for example 52,827 stays whole, 1,234,567 becomes
-  1.23M) so that every figure fits its picture.
+- **Figures too long to fit**: large figures are shortened (for example 52,827 stays whole in the totals rows,
+  1,234,567 becomes 1.23M) so that every figure fits its picture.
 - **Stream Dock restarted or the plugin restarted**: settings, including the knob's period or window, come back;
   figures are read again.
 - **The computer's clock is wrong**: "today" is always d-party's own today, as reported in the daily series.

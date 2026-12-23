@@ -60,7 +60,7 @@ jobs:
           | `com.unotakashi.d-party-stats.sdPlugin.zip` | the MiraBox Stream Dock plugin, Windows and macOS (Apple silicon); unzip into Stream Dock's plugins folder with Stream Dock closed |
           | `SHA256SUMS.txt` | checksums |
 
-          The macOS build is made and smoke-tested by CI (on the simulated d-party) but not yet tested on a Mac: see
+          The macOS build is made and smoke-tested by CI (on the simulated d-party and a local fake one) but not yet tested on a Mac: see
           docs/testing-macos.md. Not affiliated with or endorsed by MiraBox.
           NOTES
       - name: Publish the release

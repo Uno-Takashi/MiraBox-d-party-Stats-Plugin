@@ -20,11 +20,21 @@ spec.loader.exec_module(package)
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
-def licences(tmp_path, *platforms):
+lic_spec = importlib.util.spec_from_file_location("licenses", ROOT / "scripts" / "licenses.py")
+licenses_script = sys.modules.get("licenses") or importlib.util.module_from_spec(lic_spec)
+if "licenses" not in sys.modules:
+    sys.modules["licenses"] = licenses_script  # dataclasses look their module up
+    lic_spec.loader.exec_module(licenses_script)
+PLATFORMS = {"windows": "windows-x86_64", "macos": "macos-arm64"}
+
+
+def licences(tmp_path, *systems):
+    """Licence files with the header scripts/licenses.py really writes (so the two scripts are tested together)."""
     files = []
-    for platform in platforms:
+    for system in systems:
+        platform = PLATFORMS.get(system, system)
         f = tmp_path / f"THIRD_PARTY_LICENSES-{platform}.txt"
-        f.write_text(f"Third-party licences of the d-party Stats Plugin 1.2.3 binaries for {platform}\n...\n")
+        f.write_text(licenses_script.render([], platform, "d-party Stats Plugin", "1.2.3"), encoding="utf-8")
         files.append(f)
     return files
 
@@ -98,7 +108,7 @@ def test_the_plugin_zip(tmp_path, repo, binaries):
         )
         assert all(info.create_system == 3 for info in z.infolist())  # Unix modes, also when built on Windows
         texts = z.read(f"{p}/THIRD_PARTY_LICENSES.txt").decode()
-        assert "binaries for windows" in texts and "binaries for macos" in texts
+        assert "binary for windows-x86_64" in texts and "binary for macos-arm64" in texts
 
 
 def test_releases_need_both_binaries_and_their_licences(tmp_path, repo, binaries):

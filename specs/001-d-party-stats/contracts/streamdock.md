@@ -13,7 +13,7 @@ Plugin id `com.unotakashi.d-party-stats`; MiraBox Stream Dock 3.10.206 or later.
 | willDisappear | all | context | unsubscribe (resources with no subscriber stop being read); keep nothing for the context |
 | deleteAction | all | context | the same |
 | didReceiveSettings | all | payload.settings | validate, re-subscribe if the needed resources changed, redraw |
-| keyUp | all (keys) | payload.settings | open the stats page for the control's period (totals) or window (trend) |
+| keyUp | all (keys) | (the stored settings) | open the stats page for the control's period (totals) or window (trend) |
 | dialRotate | totals, trend (knobs) | payload.ticks | step the period or window, clamped; redraw at once; save with `setSettings`; live ignores turns |
 | dialUp | all (knobs) | | open the stats page as for keyUp |
 | touchTap (upstream) | all (knobs) | | the same as dialUp |

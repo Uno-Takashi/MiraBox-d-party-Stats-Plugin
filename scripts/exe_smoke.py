@@ -1,14 +1,14 @@
-"""Smoke test of the packaged plugin: the binary against a fake MiraBox Stream Dock, on the simulated d-party.
+"""Smoke test of the packaged plugin: the binary against a fake MiraBox Stream Dock and a simulated or fake d-party.
 
     uv run python scripts/exe_smoke.py                      # dist/d-party-stats.exe (Windows) or dist/d-party-stats
     uv run python scripts/exe_smoke.py -- python main.py    # any command (the tests use the source)
 
 Two scenarios: the simulator (DPARTY_STATS_SIMULATOR=1, invented figures, no network) and the real HTTP client
 (with its TLS set-up from certifi) against a local fake d-party on 127.0.0.1 (DPARTY_STATS_BASE_URL). Each places a
-knob and keys of each action with a temporary log folder, checks the registration, that pictures of the exact sizes
-arrive, that a press opens the stats page (recorded to a file, no browser), that the plugin exits with code 0 when
-the connection closes, and that its log has no error; the fake-server scenario also checks that figures were read.
-Exits 1 with the reason on any failure. Never reaches d-party.net or a real Stream Dock.
+live knob, a totals key and a trend knob with a temporary log folder, checks the registration, that pictures of the
+exact sizes arrive, that a press opens the stats page (recorded to a file, no browser), that the plugin exits with
+code 0 when the connection closes, and that its log has no error; the fake-server scenario also checks that figures
+were read. Exits 1 with the reason on any failure. Never reaches d-party.net or a real Stream Dock.
 """
 
 from __future__ import annotations
@@ -110,7 +110,10 @@ async def scenario(command: list[str], name: str, tmp: Path, base: str | None = 
                 while not opened.exists():
                     await asyncio.sleep(0.1)
             await state["ws"].close()
-            code = await asyncio.to_thread(proc.wait, TIMEOUT)
+            try:
+                code = await asyncio.to_thread(proc.wait, TIMEOUT)
+            except subprocess.TimeoutExpired:
+                raise SmokeFailure(f"{name}: the plugin did not exit after the connection closed") from None
         finally:
             if proc.poll() is None:
                 proc.kill()

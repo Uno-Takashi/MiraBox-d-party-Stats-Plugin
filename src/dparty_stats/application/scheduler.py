@@ -4,9 +4,10 @@
   attempt (FR-007, FR-008).
 - A new subscription waits SETTLE seconds before its first read, so a fast series of knob turns reads only the
   period left showing (spec story 2).
-- After a failure the next read waits 60, 120, 240, 480 then 900 s (from the start of the failed read), and never
-  less than a Retry-After the service sent (from when its answer arrived, at most an hour) (FR-009); the last reading
-  stays, marked failed. A wake-up may cut the back-off short, never a Retry-After.
+- After a failure the next read waits 60, 120, 240, 480 then 900 s (from the start of the failed read). A
+  Retry-After the service sent holds every resource, not only the one that got it (the proxy's limit is per client),
+  from when its answer arrived, for at most an hour (FR-009). The last reading stays, marked failed. A wake-up may cut
+  the back-off short, never a Retry-After.
 - ETag and Last-Modified of a good answer are sent back; 304 keeps the reading.
 
 One worker thread does every read. Subscribers are told (on that thread) after each read of one of their resources.
@@ -35,14 +36,13 @@ class _Entry:
     failures: int = 0
     failed: bool = False
     next_due: float = 0.0  # the back-off: the next read after a success or a failure
-    retry_until: float = 0.0  # a wait the service asked for (Retry-After); a wake-up never shortens it
     etag: str | None = None
     last_modified: str | None = None
     subscribers: set[str] = field(default_factory=set)
     subscribed_at: float = 0.0
 
-    def ready_at(self, settle: float) -> float:
-        ready = max(self.next_due, self.retry_until, self.subscribed_at + settle)
+    def ready_at(self, settle: float, retry_until: float = 0.0) -> float:
+        ready = max(self.next_due, retry_until, self.subscribed_at + settle)
         if self.last_attempt is not None:
             ready = max(ready, self.last_attempt + INTERVAL)
         return ready
@@ -65,6 +65,7 @@ class Scheduler:
         self._settle = settle
         self._lock = threading.Lock()
         self._entries: dict[str, _Entry] = {}
+        self._retry_until = 0.0  # a wait the service asked for (Retry-After): every resource; a wake-up keeps it
         self._subscribers: dict[str, tuple[frozenset[str], Callable[[], None]]] = {}
         self._changed = threading.Event()
         self._stopping = threading.Event()
@@ -116,14 +117,14 @@ class Scheduler:
     def next_wake(self) -> float | None:
         """When the next read may start, or None when nothing is subscribed."""
         with self._lock:
-            times = [e.ready_at(self._settle) for e in self._entries.values() if e.subscribers]
+            times = [e.ready_at(self._settle, self._retry_until) for e in self._entries.values() if e.subscribers]
         return min(times) if times else None
 
     def run_once(self) -> bool:
         """Read the most overdue resource, if one is due; whether a read was made."""
         now = self._clock.monotonic()
         with self._lock:
-            due = [(e.ready_at(self._settle), k) for k, e in self._entries.items() if e.subscribers]
+            due = [(e.ready_at(self._settle, self._retry_until), k) for k, e in self._entries.items() if e.subscribers]
             due = [item for item in due if item[0] <= now]
             if not due:
                 return False
@@ -165,7 +166,6 @@ class Scheduler:
         entry.failures = 0
         entry.failed = False
         entry.next_due = started + INTERVAL
-        entry.retry_until = 0.0
 
     def _failed(self, entry: _Entry, failure: FetchFailed, started: float) -> None:
         retry_after = retry_after_seconds(failure.retry_after, self._clock.now())
@@ -173,8 +173,9 @@ class Scheduler:
         entry.failures += 1
         entry.failed = True
         entry.next_due = started + delay_after(entry.failures)
-        entry.retry_until = answered + min(retry_after, MAX_RETRY_AFTER) if retry_after is not None else 0.0
-        wait = max(0.0, entry.ready_at(self._settle) - answered)
+        if retry_after is not None:
+            self._retry_until = max(self._retry_until, answered + min(retry_after, MAX_RETRY_AFTER))
+        wait = max(0.0, entry.ready_at(self._settle, self._retry_until) - answered)
         self._log.warning(f"{entry.resource.key}: {failure.reason}; next try in {wait:.0f} s")
 
     # --- the worker thread ---

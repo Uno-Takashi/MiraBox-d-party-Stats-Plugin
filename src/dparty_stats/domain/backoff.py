@@ -29,7 +29,7 @@ def retry_after_seconds(header: str | None, now: dt.datetime) -> float | None:
         return min(float(int(header)), MAX_RETRY_AFTER)
     try:
         when = parsedate_to_datetime(header.strip())
-    except (TypeError, ValueError, IndexError):
+    except (TypeError, ValueError, IndexError, OverflowError):  # a broken date never stops the back-off
         return None
     if when.tzinfo is None:
         when = when.replace(tzinfo=dt.UTC)

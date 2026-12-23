@@ -30,7 +30,7 @@ def test_figures_offer_the_whole_number_then_shorter_forms(n, candidates):
 @pytest.mark.parametrize(
     ("seconds", "text"),
     [(0, "0m ago"), (59, "0m ago"), (60, "1m ago"), (185, "3m ago"), (3599, "59m ago"), (3600, "1h ago"),
-     (7300, "2h ago"), (-5, "0m ago")],
+     (7300, "2h ago"), (-5, "0m ago"), (47 * 3600, "47h ago"), (48 * 3600, "2d ago"), (400 * 86400, "99d ago")],
 )  # fmt: skip
 def test_ages(seconds, text):
     assert age(seconds) == text

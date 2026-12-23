@@ -1,7 +1,8 @@
 name: Build
 
 # Builds the plugin binary on each system (PyInstaller does not cross-compile), smoke-tests it against a fake
-# MiraBox Stream Dock on the simulated d-party, and assembles the plugin zip with the Windows exe and the macOS binary.
+# MiraBox Stream Dock (on the simulated d-party and on a local fake d-party), and assembles the plugin zip with the
+# Windows exe and the macOS binary.
 # MiraBox Stream Dock has no Linux version. Called by ci.yml (pushes to main, pull requests) and release.yml (tags).
 on:
   workflow_call:
@@ -41,7 +42,7 @@ jobs:
         run: uv run pytest -q -p no:cacheprovider
       - name: Build the plugin binary
         run: uv run pyinstaller --noconfirm main.spec
-      - name: Smoke test of the plugin binary (simulated d-party, fake Stream Dock)
+      - name: Smoke test of the plugin binary (simulated and local fake d-party, fake Stream Dock)
         run: uv run python scripts/exe_smoke.py
       - name: Full licence texts of everything the binary bundles (fails if one has none)
         shell: bash

@@ -112,6 +112,14 @@ def test_trend_without_a_reading_has_no_bars():
     assert model["bars"] is None and model["today"] == ("--",) and model["state"] == "offline"
 
 
+def test_a_reading_older_than_two_minutes_is_stale_until_read_again():
+    table = {"user-alive": View(Count(10), False, 3 * 3600.0), "room-alive": View(Count(6), False, 3 * 3600.0)}
+    model = present("live", "Knob", Settings(), views(table))
+    assert model["state"] == "stale" and model["note"] == "3h ago" and model["users"] == ("10",)
+    fresh = {"user-alive": View(Count(10), False, 119.0), "room-alive": View(Count(6), False, 1.0)}
+    assert present("live", "Knob", Settings(), views(fresh))["state"] == "ok"
+
+
 def test_stale_age_is_the_oldest_reading():
     table = {
         "user-all:365": View(Count(1), True, 4000.0),

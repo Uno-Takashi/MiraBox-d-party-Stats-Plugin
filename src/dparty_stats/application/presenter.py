@@ -8,12 +8,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ..domain import controls
+from ..domain.backoff import INTERVAL
 from ..domain.controls import Settings
 from ..domain.stats import PERIODS, Count, Resource, Series
 from ..domain.text import age, figure
 from .scheduler import View
 
 ViewOf = Callable[[Resource], View]
+STALE_AFTER = 2 * INTERVAL  # a reading older than this is drawn stale (a control back after a long hide, say)
 
 
 def _count(view: View) -> tuple[str, ...]:
@@ -21,7 +23,8 @@ def _count(view: View) -> tuple[str, ...]:
 
 
 def _common(settings: Settings, needed: list[View]) -> dict:
-    state = controls.state((v.reading is not None, v.failed) for v in needed)
+    old = [v.age is not None and v.age > STALE_AFTER for v in needed]
+    state = controls.state((v.reading is not None, v.failed or late) for v, late in zip(needed, old, strict=True))
     note = ""
     if state == "offline":
         note = "OFFLINE"

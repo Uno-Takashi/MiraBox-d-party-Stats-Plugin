@@ -27,9 +27,9 @@ Every action has `theme`: `mono` (default) / `red`. No setting holds a secret; n
 | trend | window | int | 7 / 30 | 7 | select | the knob switches it and saves it |
 | all | theme | string | `mono` / `red` | `mono` | select | |
 
-Knob steps: `totals.days` moves one place in 1, 7, 30, 365 per tick (positive ticks longer), clamped at both ends;
-`trend.window` is 7 for negative ticks and 30 for positive ones. A burst of ticks redraws once per event and saves
-the final value with `setSettings`.
+Knob steps: `totals.days` moves by as many places in 1, 7, 30, 365 as the event has ticks (positive ticks longer),
+clamped at both ends; `trend.window` is 7 for negative ticks and 30 for positive ones. Each turn that changes the
+value redraws once and saves it with `setSettings`; a turn at an end changes and saves nothing.
 
 ## Resource (domain)
 
@@ -61,20 +61,23 @@ a failed read.
 | last_attempt | monotonic seconds / None | the start of the last request, good or failed; the next request is never sooner than 60 s after it |
 | failures | int | consecutive failures; 0 after a success |
 | next_due | monotonic seconds | the back-off: last attempt + 60 s after a success; + 60, 120, 240, 480 or 900 s after a failure; a wake-up may bring it forward |
-| retry_until | monotonic seconds | a wait the service asked for: the time its `Retry-After` answer arrived + the wait (at most 3600 s); 0 after a success; a wake-up never brings it forward |
 | validators | `etag`, `last_modified` (strings or None) | sent back as `If-None-Match` / `If-Modified-Since`; a `304` keeps the reading and counts as a success |
 | subscribers | set of contexts | visible controls that need it; no reads while empty |
 | subscribed_at | monotonic seconds | a resource becomes due no sooner than 0.6 s after its first subscriber arrived |
 
 Back-off after the n-th consecutive failure: 60, 120, 240, 480, then 900 s (n >= 5), from the start of the failed read.
-A `Retry-After` header (seconds, at most ten digits, or an HTTP date) on `429` or `503` makes the next read wait at least
-that much from when the answer arrived, clamped to 3600 s. A read is due at the latest of next_due, retry_until, last
-attempt + 60 s and subscribed_at + 0.6 s.
+A read is due at the latest of next_due, `Scheduler.retry_until`, last attempt + 60 s and subscribed_at + 0.6 s.
+
+## Scheduler (application, one for the plugin)
+
+| Field | Type | Notes |
+|---|---|---|
+| retry_until | monotonic seconds | a wait the service asked for: when a `Retry-After` answer (seconds, at most ten digits, or an HTTP date, on `429` or `503`) arrived + the wait, at most 3600 s; it holds every resource; a wake-up never brings it forward |
 
 ## View models (what a picture shows)
 
-Figures arrive formatted, as a tuple of candidates from longest to shortest (`("52,827", "52.8k")`); the renderer
-draws the first that fits and the last if none does. ASCII text only.
+Figures arrive formatted, as a tuple of candidates from longest to shortest (`("52,827", "52.83k", "52.8k")`); the
+renderer draws the first that fits at the layout's size, and shrinks the last one when none does. ASCII text only.
 
 | Picture | Fields | Text drawn (mockup) |
 |---|---|---|
@@ -91,7 +94,9 @@ d-party's first day are 0 (the backend fills gaps), so a short history draws emp
 Figure formats (`domain/text.py`): the candidates are the whole figure with thousands separators ("486,301"), then,
 from 1,000 up, the figure with a unit (k, M, G) to four and to three significant digits ("486.3k", "486k"; "52.83k",
 "52.8k"; "1.235M", "1.23M"), trailing zeros dropped ("1k", not "1.000k"). The renderer draws the first candidate
-that fits at the layout's smallest font size, so 52,827 stays whole wherever five digits fit.
+that fits at the layout's size (20 px in the totals rows, 34 px on the live knob); when none fits, it shrinks the
+shortest down to the layout's smallest size. So 52,827 stays whole in the totals rows and becomes 52.8k on the live
+knob.
 
 ## States and transitions
 
@@ -101,7 +106,7 @@ The same four states for every control; the picture is computed from the resourc
 |---|---|---|
 | loading | nothing read yet for a needed resource and no failure yet | `--` in the figure colour; live dot grey |
 | ok | every needed resource has a reading and its last attempt succeeded | the figures; live dot and today's bar white / #fb2c36 |
-| stale | at least one needed resource has a reading but its last attempt failed | the last figures and bars faded (#5a5a5a); note "Nm ago" ("Nh ago" from an hour; the age of the oldest needed reading) in white / #f5a623 |
+| stale | at least one needed resource has a reading but its last attempt failed, or its reading is more than two minutes old (a control back after a long hide) | the last figures and bars faded (#5a5a5a); note "Nm ago" ("Nh ago" from an hour; the age of the oldest needed reading) in white / #f5a623 |
 | offline | a needed resource has no reading and its last attempt failed | `--` faded; note "OFFLINE" in #6e6e6e |
 
 Transitions: loading -> ok (first good read) or offline (first failed read); ok -> stale (a failed read); stale or

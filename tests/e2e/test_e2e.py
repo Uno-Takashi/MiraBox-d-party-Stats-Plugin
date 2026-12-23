@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import datetime as dt
 import io
 import json
 import os
@@ -26,7 +27,9 @@ from PIL import Image
 from websockets.asyncio.server import serve
 
 from dparty_stats.adapters.render.pictures import picture
+from dparty_stats.domain.controls import bars
 from dparty_stats.domain.gate import Gate
+from dparty_stats.domain.text import figure
 from tests.fakes.fake_dparty import FakeDParty, Override
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +55,14 @@ def live_knob(users: str, rooms: str) -> str:
 def totals_knob(label: str, index: int, users, rooms, reactions, state: str = "ok") -> str:
     return picture({"kind": "totals-knob", "period_label": label, "period_index": index, "users": users,
                     "rooms": rooms, "reactions": reactions, "state": state, "note": "", "theme": "mono"})  # fmt: skip
+
+
+def trend_knob(counts: list[int], window: int) -> str:
+    shown = tuple(counts[-window:])
+    model = {"kind": "trend-knob", "series_label": "ENTRIES", "window_label": f"{window} DAYS",
+             "window_short": f"{window}D", "today": figure(shown[-1])}  # fmt: skip
+    model.update(bars=tuple(round(b, 4) for b in bars(shown)), state="ok", note="", theme="mono")
+    return picture(model)
 
 
 class Session:
@@ -157,11 +168,16 @@ async def scenario(fake: FakeDParty, tmp: Path) -> tuple[Session, int]:
             assert len([m for _, m in session.messages if m.get("event") == "setSettings"]) == 2
 
             # --- story 3: the trend knob switches to 30 days without a request ---
-            # The 30-day picture arrives at once: the series was already read. That no extra read follows is checked
-            # with every other request at the end (never two reads of one resource within a scaled minute).
+            # The 30-day picture (30 bars, today's figure) arrives at once: the series was already read. That no
+            # extra read follows is checked with every other request at the end (never two reads of one resource
+            # within a scaled minute). Then d-party's day moves on and the next read draws the new day.
+            entries = list(fake.series["active-user-per-day"])
+            await session.wait_image("tr-k", trend_knob(entries, 7))
             turned = await session.send("dialRotate", "tr-k", "trend", ticks=1)
-            arrived = await session.wait_for(lambda: next((t for t, _ in session.images("tr-k", turned)), None))
-            assert arrived - turned < 0.2
+            assert await session.wait_image("tr-k", trend_knob(entries, 30), since=turned) - turned < 0.2
+            fake.today += dt.timedelta(days=1)
+            fake.series["active-user-per-day"] = entries[1:] + [77]
+            await session.wait_image("tr-k", trend_knob(entries[1:] + [77], 30), since=turned, timeout=MINUTE * 3)
 
             # --- presses open the stats page ---
             await session.send("keyUp", "live-p", "live")

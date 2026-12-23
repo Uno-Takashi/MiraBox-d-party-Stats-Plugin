@@ -39,6 +39,10 @@ def test_retry_after_in_seconds_or_as_a_date(header, seconds):
     assert retry_after_seconds(header, NOW) == seconds
 
 
-@pytest.mark.parametrize("header", [None, "", "soon", "-5", "1.5", "Thu, 99 Foo 2026", "9" * 5000, "12345678901"])
+@pytest.mark.parametrize(
+    "header",
+    [None, "", "soon", "-5", "1.5", "Thu, 99 Foo 2026", "9" * 5000, "12345678901",
+     "Thu, 24 Dec 2026 03:10:00 +99999999999999999999", "Thu, 24 Dec 99999999999999999999 03:10:00 GMT"],
+)  # fmt: skip
 def test_an_unreadable_retry_after_is_ignored(header):
     assert retry_after_seconds(header, NOW) is None

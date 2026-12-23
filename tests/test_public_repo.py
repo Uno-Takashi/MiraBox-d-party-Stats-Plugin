@@ -89,13 +89,32 @@ def test_utf16_files_are_read_and_unreadable_files_reported(tmp_path, monkeypatc
     assert "blob.dat: not UTF-8 or UTF-16 text: check it by hand" in findings
 
 
-def test_commit_authors_are_checked(monkeypatch):
-    class Done:
-        stdout = "\0".join(["abc1234", "Someone", NAME + "@mail.test", "GitHub", "noreply@github.com"]) + "\n"
+def test_commits_are_checked_authors_messages_and_added_lines(monkeypatch):
+    outputs = {
+        "%h%x00%an": "\0".join(["abc1234", "Someone", NAME + "@mail.test", "GitHub", "noreply@github.com"]) + "\n",
+        "%h%x00%B": "abc1234\0fix: see /home/" + NAME + "/notes\n\x1edef5678\0docs: fine\n\x1e",
+        "%x00%h": "\n".join([
+            "\0abc1234", "diff --git a/a.md b/a.md", "--- a/a.md", "+++ b/a.md", "+C:\\Users\\" + NAME + "\\x",
+            "-removed /home/" + NAME + "/old", "+fine line", "\0def5678", "+++ /dev/null", "+ignored",
+            "+++ b/THIRD_PARTY_NOTICES.md", "+author" + "@mail.test",
+        ]),
+    }  # fmt: skip
 
-    monkeypatch.setattr(scan_public.subprocess, "run", lambda *a, **k: Done())
+    class Done:
+        def __init__(self, stdout):
+            self.stdout = stdout
+
+    def run(args, **kwargs):
+        return Done(next(v for k, v in outputs.items() if any(k in a for a in args)))
+
+    monkeypatch.setattr(scan_public.subprocess, "run", run)
     findings = scan_public.scan_commits("origin/main..HEAD", words=["someone"])
-    assert findings == ["commit abc1234: e-mail address: " + NAME + "@mail.test", "commit abc1234: listed word"]
+    assert findings == sorted([
+        "commit abc1234: e-mail address: " + NAME + "@mail.test",
+        "commit abc1234: listed word",
+        "commit abc1234 message: home folder: /home/" + NAME,
+        "commit abc1234 a.md: Windows user folder: C:\\Users\\" + NAME,
+    ])  # fmt: skip
 
 
 def test_the_command_line_reports_and_exits(capsys):
