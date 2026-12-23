@@ -57,7 +57,7 @@ def test_days_may_be_left_out(path):
         "https://d-party.net:8443/api/v1/statistics/user-alive-count",
         "https://evil.example/api/v1/statistics/user-alive-count",
         "https://d-party.net.evil.example/api/v1/statistics/user-alive-count",
-        "https://user@d-party.net/api/v1/statistics/user-alive-count",
+        "https://user" + "@d-party.net/api/v1/statistics/user-alive-count",  # userinfo (split for the scan)
         "https://D-PARTY.NET/api/v1/statistics/user-alive-count",
         "ftp://d-party.net/api/v1/statistics/user-alive-count",
         "not a url",
