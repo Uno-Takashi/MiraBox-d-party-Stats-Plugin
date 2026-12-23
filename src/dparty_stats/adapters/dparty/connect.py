@@ -59,11 +59,18 @@ def create_connection(
                 raise TimeoutError("connect timed out")
             if waiting and (now >= next_start or not attempts):
                 family, type_, proto, _, target = waiting.pop(0)
-                sock = socket_factory(family, type_, proto)
-                if source_address:
-                    sock.bind(source_address)
-                sock.setblocking(False)
-                code = sock.connect_ex(target)
+                sock = None
+                try:  # an address that cannot even be tried (no IPv6 here, say) moves on, as the standard one does
+                    sock = socket_factory(family, type_, proto)
+                    if source_address:
+                        sock.bind(source_address)
+                    sock.setblocking(False)
+                    code = sock.connect_ex(target)
+                except OSError as e:
+                    last_error = e
+                    if sock is not None:
+                        sock.close()
+                    continue
                 if code == 0:
                     winner = sock
                     break

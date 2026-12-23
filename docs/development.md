@@ -60,10 +60,10 @@ uv run --frozen python scripts/scan_public.py --commits origin/main..HEAD   # be
   unless the tag matches the version.
 - `scripts/scan_public.py` scans the files git tracks (so `git add` new files first) for home-folder paths, Windows
   user folders, WSL paths and e-mail addresses other than no-reply ones, reads UTF-16 files too and reports files that
-  are not text for a check by hand; `--commits origin/main..HEAD` also checks the authors and committers of the
-  commits about to be pushed. Extra words to look for, such as a name, can be given without committing them:
-  `--words-file <file>` (one per line) or `SCAN_PUBLIC_WORDS` (comma-separated). Exit code 1 on any finding. Lists
-  of installed software are not recognised: look at new files before a push.
+  are not text for a check by hand. `--commits origin/main..HEAD` also checks what the commits about to be pushed would
+  publish: their authors and committers, messages and added lines. Extra words to look for, such as a name, can be
+  given without committing them: `--words-file <file>` (one per line) or `SCAN_PUBLIC_WORDS` (comma-separated). Exit
+  code 1 on any finding. Lists of installed software are not recognised: look at new files before a push.
 
 ## Layout
 
@@ -95,7 +95,8 @@ domain  <-  application  <-  adapters  <-  composition root (src/dparty_stats/ma
   `Clock`, `Browser`, `Log`), `scheduler.py` (one entry per resource shared by every control, subscriptions, the one
   worker thread that reads, back-off, wake), `presenter.py` (readings and settings into plain view models).
 - `adapters/`: `dparty/client.py` (urllib through the gate, no cookie handler, redirects refused, certifi, 10 s
-  deadline, at most 256 KiB, conditional requests), `dparty/simulator.py` (invented figures), `render/pictures.py`
+  deadline, at most 256 KiB, conditional requests), `dparty/connect.py` (racing the host's IPv4 and IPv6 addresses),
+  `dparty/simulator.py` (invented figures), `render/pictures.py`
   (Pillow pictures from plain view models, themes mono and red, ASCII text in Pillow's built-in font),
   `system/browser.py` (the system browser, or the open log), `system/clock.py` (the system clock, optionally sped
   up), `streamdock/runtime.py` (WebSocket connection and event dispatch, derived from the MiraboxSpace SDK),

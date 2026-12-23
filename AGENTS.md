@@ -48,7 +48,7 @@ domain  <-  application  <-  adapters  <-  composition root (src/dparty_stats/ma
 - `application/` imports only the domain and the standard library (plus `threading`): `ports` (`StatsSource`,
   `Clock`, `Browser`, `Log`, as `typing.Protocol`), `scheduler` (one entry per resource, one worker thread),
   `presenter` (view models).
-- `adapters/`: `dparty/` (the urllib client, the simulator), `render/` (Pillow; takes plain view models and imports
+- `adapters/`: `dparty/` (the urllib client, `connect.py`'s address race, the simulator), `render/` (Pillow; takes plain view models and imports
   neither the domain nor the application), `system/` (browser, clock), `streamdock/` (the runtime derived from the
   MiraboxSpace SDK, one action class for all three actions).
 - `src/dparty_stats/main.py` wires them from the environment; the root `main.py` only puts `src` on the path.
@@ -98,13 +98,14 @@ domain  <-  application  <-  adapters  <-  composition root (src/dparty_stats/ma
   repository's own environment files included. Logs hold resource keys, results, durations and path patterns only.
   No person's name or e-mail address, path from a developer's machine (write `%APPDATA%` or `<user>`) or list of
   software installed on a PC goes into the repository. **Scan before every push**:
-  `uv run --frozen python scripts/scan_public.py --commits origin/main..HEAD` (tracked files and the authors of the
-  commits to push; `tests/test_public_repo.py` runs the file scan too). Commits use the GitHub noreply address.
+  `uv run --frozen python scripts/scan_public.py --commits origin/main..HEAD` (tracked files, and the authors,
+  messages and added lines of the commits to push; `tests/test_public_repo.py` runs the file scan too). Commits use the GitHub noreply address.
 - **Test-first against fakes** (IV). Tests before the code they cover, by layer (`tests/domain`,
   `tests/application`, `tests/adapters/*`, `tests/e2e`); the suite passes with the network off; branch coverage at
   least 90 %; ruff clean (line length 120). Never replace `time.sleep` itself (`tests/conftest.py` fails such a
   test): patch the module's own name.
-- **Clean Architecture** (V). HTTP runs on the scheduler's worker thread, never on the WebSocket thread.
+- **Clean Architecture** (V). HTTP never runs on the WebSocket thread: each request runs on a helper thread that the
+  scheduler's worker waits for (at most 10 s).
 - **Verified facts only** (VI). Every statement about Stream Dock or the d-party API says where it was verified, or
   is labelled "upstream" (`touchTap`, `systemDidWakeUp`) or "CI only" (macOS). Documents match the code.
 - **Names.** The service is always written "d-party" (lower case, with the hyphen) in UI strings, documents and

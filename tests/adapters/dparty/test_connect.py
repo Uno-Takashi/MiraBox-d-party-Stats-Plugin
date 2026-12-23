@@ -141,6 +141,35 @@ def test_every_address_failing_raises_the_last_error():
     assert caught.value.errno == errno.EHOSTUNREACH and all(s.closed for s in world.sockets)
 
 
+def test_an_address_family_that_cannot_be_opened_is_skipped():
+    world = World(immediate={"v4": 0})
+    real_factory = world.factory
+
+    def no_ipv6(family, type_, proto):
+        if family == V6:
+            raise OSError(errno.EAFNOSUPPORT, "Address family not supported")
+        return real_factory(family, type_, proto)
+
+    world.factory = no_ipv6
+    assert world.connect([info(V6, "v6"), info(V4, "v4")]).host == "v4"
+
+
+def test_a_bind_failure_closes_that_socket_and_moves_on():
+    world = World(immediate={"b": 0})
+
+    class BindFails(FakeSocket):
+        def bind(self, address):
+            if self.family == V6:
+                raise OSError(errno.EADDRNOTAVAIL, "cannot bind")
+
+    world.factory = lambda family, type_, proto: BindFails(world, family, type_, proto)
+    sock = create_connection(
+        ("d-party.net", 443), 5.0, ("::", 0), getaddrinfo=lambda *a, **k: [info(V6, "a"), info(V4, "b")],
+        socket_factory=world.factory, select=world.select, clock=world.clock,
+    )  # fmt: skip
+    assert sock.host == "b" and world.sockets[0].closed
+
+
 def test_no_address_at_all():
     with pytest.raises(OSError):
         World().connect([])

@@ -23,7 +23,7 @@ a gentle client, nothing personal in the public repository, tests against fakes,
 - **d-party itself**: tests and CI never reach d-party.net (the fake server and the simulator,
   `DPARTY_STATS_SIMULATOR=1`). Never read any `.env` file, including the d-party repository's. A read-only check
   against the real service needs the user's agreement (§7).
-- **Before every push**: `uv run python scripts/scan_public.py` (with the user's own words in `SCAN_PUBLIC_WORDS` or
+- **Before every push**: `uv run python scripts/scan_public.py --commits origin/main..HEAD` (with the user's own words in `SCAN_PUBLIC_WORDS` or
   `--words-file`, never committed) must report nothing.
 
 ## 1. Prepare

@@ -64,7 +64,7 @@ def setup_logging(level: int = logging.INFO) -> None:
         file.setFormatter(formatter)
         log.addHandler(file)
     except OSError as e:
-        log.warning("no log file: %s", e)
+        log.warning("no log file: %s", type(e).__name__)  # the message would hold the folder's path
 
 
 class Logger:

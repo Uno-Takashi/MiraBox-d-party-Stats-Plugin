@@ -27,7 +27,7 @@ Every control follows the same conventions, so the stories below only list what 
   ever opens the d-party stats page in the user's browser; nothing on d-party changes.
 - **Refresh**: the figures refresh every 60 seconds while the control is visible on the device.
 - **Shared states** (every control has a picture for each): *loading* (nothing read yet, `--`), *stale* (the
-  last figures dimmed with a stale mark, after a failed refresh), *offline* (nothing read yet and the service
+  last figures dimmed with a stale mark, after a failed refresh or when the figures are more than two minutes old), *offline* (nothing read yet and the service
   cannot be reached, `--` with an offline mark).
 
 ### User Story 1 - Live activity on a knob and a key (Priority: P1)
@@ -45,7 +45,7 @@ smallest useful slice (two figures, no period).
 
 **Independent Test**: start the plugin between a fake Stream Dock and a fake d-party that serves fixed live
 figures; place the live action as a knob and as a key; check the pictures carry the fake figures and a release
-asks Stream Dock to open the stats page.
+opens the stats page in the browser.
 
 **Acceptance Scenarios**:
 

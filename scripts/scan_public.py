@@ -2,8 +2,9 @@
 
 Finds paths from a developer's machine (home folders on Linux and macOS, Windows user folders, WSL paths in both
 directions) and e-mail addresses other than no-reply ones; files that are neither UTF-8 nor UTF-16 text are reported
-for a check by hand. `--commits origin/main..HEAD` also checks the authors and committers of the commits about to be
-pushed. Lists of installed software are not recognised automatically: look at new files before a push.
+for a check by hand. `--commits origin/main..HEAD` also checks what the commits about to be pushed would publish:
+their authors and committers, their messages and every line they add. Lists of installed software are not recognised
+automatically: look at new files before a push.
 
 Extra words to look for (a name, a private address) can be given without committing them: `--words-file <file>`
 (one word per line) or the environment variable SCAN_PUBLIC_WORDS (comma-separated). Exit code 0 when nothing is
@@ -140,7 +141,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Scan tracked files for personal data before a push.")
     parser.add_argument("--words-file", help="a file of extra words to look for, one per line (not committed)")
     parser.add_argument(
-        "--commits", metavar="REVISIONS", help="also check the authors of these commits (origin/main..HEAD)"
+        "--commits",
+        metavar="REVISIONS",
+        help="also check these commits' authors, messages and added lines (origin/main..HEAD)",
     )
     args = parser.parse_args(argv)
     words = load_words(args.words_file)

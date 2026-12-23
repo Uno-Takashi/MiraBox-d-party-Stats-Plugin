@@ -57,7 +57,7 @@ a failed read.
 | Field | Type | Notes |
 |---|---|---|
 | reading | Count / Series / None | the last good reading |
-| read_at | monotonic seconds / None | when the last good reading arrived (for "Nm ago" and the 60 s rule) |
+| read_at | monotonic seconds / None | when the last good reading arrived (for the age note and the two-minute stale rule; the 60 s rule uses last_attempt) |
 | last_attempt | monotonic seconds / None | the start of the last request, good or failed; the next request is never sooner than 60 s after it |
 | failures | int | consecutive failures; 0 after a success |
 | next_due | monotonic seconds | the back-off: last attempt + 60 s after a success; + 60, 120, 240, 480 or 900 s after a failure; a wake-up may bring it forward |
@@ -106,9 +106,9 @@ The same four states for every control; the picture is computed from the resourc
 |---|---|---|
 | loading | nothing read yet for a needed resource and no failure yet | `--` in the figure colour; live dot grey |
 | ok | every needed resource has a reading and its last attempt succeeded | the figures; live dot and today's bar white / #fb2c36 |
-| stale | at least one needed resource has a reading but its last attempt failed, or its reading is more than two minutes old (a control back after a long hide) | the last figures and bars faded (#5a5a5a); note "Nm ago" ("Nh ago" from an hour; the age of the oldest needed reading) in white / #f5a623 |
+| stale | at least one needed resource has a reading but its last attempt failed, or its reading is more than two minutes old (a control back after a long hide) | the last figures and bars faded (#5a5a5a); note "Nm ago" ("Nh ago" from an hour, "Nd ago" from two days, at most "99d ago"; the age of the oldest needed reading) in white / #f5a623 |
 | offline | a needed resource has no reading and its last attempt failed | `--` faded; note "OFFLINE" in #6e6e6e |
 
-Transitions: loading -> ok (first good read) or offline (first failed read); ok -> stale (a failed read); stale or
+Transitions: loading -> ok (first good read) or offline (first failed read); ok -> stale (a failed read, or a reading more than two minutes old); stale or
 offline -> ok (a good read). A setting change that needs other resources starts from their state (for example a
 knob turned to a period never read is loading). The note "Nm ago" is redrawn when the minute changes.

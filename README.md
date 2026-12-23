@@ -39,7 +39,7 @@ When there are no figures or d-party cannot be reached, every control shows it t
 | Shows | Means |
 |---|---|
 | `--` | nothing read yet (loading) |
-| the last figures faded, with "3m ago" (or "2h ago") | the last read failed; the note gives the age of the oldest figure shown. The plugin keeps trying and the faded look goes when a read succeeds. |
+| the last figures faded, with "3m ago" (or "2h ago", "3d ago") | the last read failed, or the figures are more than two minutes old (a page shown again after a long time, a wait d-party asked for); the note gives the age of the oldest figure shown. The faded look goes when a read succeeds. |
 | `--` with OFFLINE | the first read failed, so there is nothing to show yet |
 
 ![Stale (top) and offline (bottom) knobs in the red theme](docs/images/knob-states.png)
@@ -134,7 +134,7 @@ and stop, each read (the resource, "ok" or "not modified", and how long it took)
 |---|---|
 | The actions do not appear | Check that `com.unotakashi.d-party-stats.sdPlugin` is a folder directly in the plugins folder, then quit Stream Dock completely and start it again: it reads new plugins only at start-up. |
 | `--` with OFFLINE | d-party could not be reached. Check the network and https://d-party.net/stats; the plugin keeps trying (up to every 15 minutes) and the figures appear when a read succeeds. The log names the reason. |
-| Faded figures with "Nm ago" | The last reads failed; the figures shown are the last good ones. Nothing to do: they update when d-party answers again. |
+| Faded figures with "Nm ago" | The last reads failed, or the figures are more than two minutes old; the figures shown are the last good ones. Nothing to do: they update when d-party answers again. |
 | Totals or trend differ from the stats page for a few minutes | d-party recounts them every 5 minutes (from its source code); the plugin reads them every minute. |
 | A press does nothing and the control flashes a warning | No browser could be started; set a default browser. |
 | macOS: the plugin does not start | Clear the quarantine flag (Install, step 3). |
