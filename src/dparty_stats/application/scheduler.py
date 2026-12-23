@@ -152,6 +152,8 @@ class Scheduler:
         return True
 
     def _succeeded(self, entry: _Entry, fetched, started: float) -> None:
+        result = "ok" if fetched.reading is not None else "not modified"
+        self._log.info(f"read {entry.resource.key}: {result} in {self._clock.monotonic() - started:.2f} s")
         if entry.failures:
             self._log.info(f"{entry.resource.key} recovered after {entry.failures} failed read(s)")
         if fetched.reading is not None:

@@ -323,3 +323,16 @@ def test_the_worker_reads_and_stops(source, clock, log):
     finally:
         scheduler.stop()
     assert source.keys() == ["user-alive"]
+
+
+def test_every_read_is_logged_with_its_result_and_duration(scheduler, source, clock, log):
+    source.answers["room-alive"] = Fetched(None)  # 304 without a reading: a failure
+    scheduler.subscribe("ctx", LIVE, lambda: None)
+    clock.advance(SETTLE)
+    drain(scheduler)
+    assert ("info", "read user-alive: ok in 0.00 s") in log.lines
+    assert any(level == "warning" and line.startswith("room-alive: not modified") for level, line in log.lines)
+    source.answers["user-alive"] = Fetched(None)
+    clock.advance(60)
+    drain(scheduler)
+    assert ("info", "read user-alive: not modified in 0.00 s") in log.lines
