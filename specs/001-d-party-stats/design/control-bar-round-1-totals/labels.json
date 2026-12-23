@@ -1,0 +1,98 @@
+[
+  {
+    "label": "A",
+    "file": "design/knob/totals/a0-normal-mono.svg"
+  },
+  {
+    "label": "B",
+    "file": "design/knob/totals/a0-normal-red.svg"
+  },
+  {
+    "label": "C",
+    "file": "design/knob/totals/a0-normal-blue.svg"
+  },
+  {
+    "label": "D",
+    "file": "design/knob/totals/a1-loading-mono.svg"
+  },
+  {
+    "label": "E",
+    "file": "design/knob/totals/a1-loading-red.svg"
+  },
+  {
+    "label": "F",
+    "file": "design/knob/totals/a1-loading-blue.svg"
+  },
+  {
+    "label": "G",
+    "file": "design/knob/totals/a2-stale-mono.svg"
+  },
+  {
+    "label": "H",
+    "file": "design/knob/totals/a2-stale-red.svg"
+  },
+  {
+    "label": "I",
+    "file": "design/knob/totals/a2-stale-blue.svg"
+  },
+  {
+    "label": "J",
+    "file": "design/knob/totals/a3-offline-mono.svg"
+  },
+  {
+    "label": "K",
+    "file": "design/knob/totals/a3-offline-red.svg"
+  },
+  {
+    "label": "L",
+    "file": "design/knob/totals/a3-offline-blue.svg"
+  },
+  {
+    "label": "M",
+    "file": "design/knob/totals/b0-normal-mono.svg"
+  },
+  {
+    "label": "N",
+    "file": "design/knob/totals/b0-normal-red.svg"
+  },
+  {
+    "label": "O",
+    "file": "design/knob/totals/b0-normal-blue.svg"
+  },
+  {
+    "label": "P",
+    "file": "design/knob/totals/b1-loading-mono.svg"
+  },
+  {
+    "label": "Q",
+    "file": "design/knob/totals/b1-loading-red.svg"
+  },
+  {
+    "label": "R",
+    "file": "design/knob/totals/b1-loading-blue.svg"
+  },
+  {
+    "label": "S",
+    "file": "design/knob/totals/b2-stale-mono.svg"
+  },
+  {
+    "label": "T",
+    "file": "design/knob/totals/b2-stale-red.svg"
+  },
+  {
+    "label": "U",
+    "file": "design/knob/totals/b2-stale-blue.svg"
+  },
+  {
+    "label": "V",
+    "file": "design/knob/totals/b3-offline-mono.svg"
+  },
+  {
+    "label": "W",
+    "file": "design/knob/totals/b3-offline-red.svg"
+  },
+  {
+    "label": "X",
+    "file": "design/knob/totals/b3-offline-blue.svg"
+  }
+]

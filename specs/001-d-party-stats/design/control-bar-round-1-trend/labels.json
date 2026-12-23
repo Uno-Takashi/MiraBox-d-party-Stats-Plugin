@@ -1,0 +1,122 @@
+[
+  {
+    "label": "A",
+    "file": "design/knob/trend/a0-normal-mono.svg"
+  },
+  {
+    "label": "B",
+    "file": "design/knob/trend/a0-normal-red.svg"
+  },
+  {
+    "label": "C",
+    "file": "design/knob/trend/a0-normal-blue.svg"
+  },
+  {
+    "label": "D",
+    "file": "design/knob/trend/a1-loading-mono.svg"
+  },
+  {
+    "label": "E",
+    "file": "design/knob/trend/a1-loading-red.svg"
+  },
+  {
+    "label": "F",
+    "file": "design/knob/trend/a1-loading-blue.svg"
+  },
+  {
+    "label": "G",
+    "file": "design/knob/trend/a2-stale-mono.svg"
+  },
+  {
+    "label": "H",
+    "file": "design/knob/trend/a2-stale-red.svg"
+  },
+  {
+    "label": "I",
+    "file": "design/knob/trend/a2-stale-blue.svg"
+  },
+  {
+    "label": "J",
+    "file": "design/knob/trend/a3-offline-mono.svg"
+  },
+  {
+    "label": "K",
+    "file": "design/knob/trend/a3-offline-red.svg"
+  },
+  {
+    "label": "L",
+    "file": "design/knob/trend/a3-offline-blue.svg"
+  },
+  {
+    "label": "M",
+    "file": "design/knob/trend/a4-window-30-mono.svg"
+  },
+  {
+    "label": "N",
+    "file": "design/knob/trend/a4-window-30-red.svg"
+  },
+  {
+    "label": "O",
+    "file": "design/knob/trend/a4-window-30-blue.svg"
+  },
+  {
+    "label": "P",
+    "file": "design/knob/trend/b0-normal-mono.svg"
+  },
+  {
+    "label": "Q",
+    "file": "design/knob/trend/b0-normal-red.svg"
+  },
+  {
+    "label": "R",
+    "file": "design/knob/trend/b0-normal-blue.svg"
+  },
+  {
+    "label": "S",
+    "file": "design/knob/trend/b1-loading-mono.svg"
+  },
+  {
+    "label": "T",
+    "file": "design/knob/trend/b1-loading-red.svg"
+  },
+  {
+    "label": "U",
+    "file": "design/knob/trend/b1-loading-blue.svg"
+  },
+  {
+    "label": "V",
+    "file": "design/knob/trend/b2-stale-mono.svg"
+  },
+  {
+    "label": "W",
+    "file": "design/knob/trend/b2-stale-red.svg"
+  },
+  {
+    "label": "X",
+    "file": "design/knob/trend/b2-stale-blue.svg"
+  },
+  {
+    "label": "Y",
+    "file": "design/knob/trend/b3-offline-mono.svg"
+  },
+  {
+    "label": "Z",
+    "file": "design/knob/trend/b3-offline-red.svg"
+  },
+  {
+    "label": "AA",
+    "file": "design/knob/trend/b3-offline-blue.svg"
+  },
+  {
+    "label": "AB",
+    "file": "design/knob/trend/b4-window-30-mono.svg"
+  },
+  {
+    "label": "AC",
+    "file": "design/knob/trend/b4-window-30-red.svg"
+  },
+  {
+    "label": "AD",
+    "file": "design/knob/trend/b4-window-30-blue.svg"
+  }
+]

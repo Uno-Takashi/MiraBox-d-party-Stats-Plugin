@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+<g fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="miter" stroke-linecap="square">
+  <path d="M36 30 V24 H108 V36"/>
+  <path d="M36 114 V120 H108 V108"/>
+</g>
+<path class="accent" d="M36 24 L76 72 L36 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="miter"/>
+</svg>
