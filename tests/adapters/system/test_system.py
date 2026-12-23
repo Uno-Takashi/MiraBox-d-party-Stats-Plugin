@@ -30,6 +30,14 @@ def test_the_monotonic_time_counts_sleep_on_macos(monkeypatch):
         assert module.sleep_counting_clock("darwin")() == 42.0 and calls == [time.CLOCK_MONOTONIC]
 
 
+def test_the_default_source_is_the_sleep_counting_clock(monkeypatch):
+    from dparty_stats.adapters.system import clock as module
+
+    ticks = iter([5.0, 7.0])
+    monkeypatch.setattr(module, "sleep_counting_clock", lambda: lambda: next(ticks))
+    assert module.SystemClock().monotonic() == 7.0
+
+
 def test_a_given_source_drives_the_clock():
     ticks = iter([100.0, 103.0])
     assert SystemClock(scale=10, source=lambda: next(ticks)).monotonic() == 130.0

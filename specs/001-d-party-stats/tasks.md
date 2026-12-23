@@ -180,7 +180,7 @@ code exists.
 - [x] T085 `scripts/scan_public.py --commits` also scans commit messages and every added line; the end-to-end test checks the 30 bars and a new day
 
 - [x] T086 A monotonic clock that counts sleep on macOS too (`CLOCK_MONOTONIC` in `src/dparty_stats/adapters/system/clock.py`), so a sleep counts toward the 60 s rule, Retry-After holds and the ages of readings (`data-model.md ResourceState.read_at`); a test that the worker sleeps through a Retry-After hold
-- [x] T087 The commit scan follows the diff structure (headers, hunks, C-quoted and non-ASCII names, fixed diff prefixes, merges, UTF-8 output) with a test on a real repository; the connect tests model Windows' and Linux' ways of reporting a failed connect; a test that HTTPS through a proxy checks the tunnel host's certificate
+- [x] T087 The commit scan follows the diff structure (headers, hunks, C-quoted and non-ASCII names, fixed diff prefixes, merges, UTF-8 output, lines split only at line feeds) with a test on a real repository that also runs on Windows; the connect tests model Windows' and Linux' ways of reporting a failed connect; a test that HTTPS through a proxy checks the tunnel host's certificate
 
 ## Dependencies & Execution Order
 

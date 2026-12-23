@@ -48,8 +48,8 @@ class FixedClock:
     def monotonic(self) -> float:
         return self.t
 
-    def now(self) -> dt.datetime:  # moves with monotonic(): ages count the wall clock
-        return dt.datetime(2026, 12, 24, 3, 0, tzinfo=dt.UTC) + dt.timedelta(seconds=self.t - 1000.0)
+    def now(self) -> dt.datetime:  # only Retry-After dates use it
+        return dt.datetime(2026, 12, 24, 3, 0, tzinfo=dt.UTC)
 
     def wait(self, event: threading.Event, seconds: float) -> bool:
         return event.is_set()

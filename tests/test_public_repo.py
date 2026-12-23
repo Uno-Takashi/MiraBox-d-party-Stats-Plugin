@@ -131,6 +131,42 @@ def test_quoted_file_names_are_read():
     assert scan_public.unquote('"b/tab\\there"') == "b/tab\there"
 
 
+def test_a_file_name_the_scan_cannot_read_is_reported(monkeypatch):
+    class Done:
+        def __init__(self, stdout):
+            self.stdout = stdout.encode("utf-8")
+
+    outputs = {
+        "%h%x00%an": "",
+        "%h%x00%B": "",
+        "%x00%h": "\0abc1234\ndiff --git x.md x.md\n+++ x.md\n@@ -0,0 +1 @@\n+x\n",
+    }
+    monkeypatch.setattr(
+        scan_public.subprocess,
+        "run",
+        lambda args, **k: Done(next(v for key, v in outputs.items() if any(key in a for a in args))),
+    )
+    assert scan_public.scan_commits("a..b") == [
+        "commit abc1234: a file name the scan cannot read (x.md): check it by hand"
+    ]
+
+
+def test_added_lines_are_split_only_at_line_feeds(monkeypatch):
+    class Done:
+        def __init__(self, stdout):
+            self.stdout = stdout.encode("utf-8")
+
+    diff = "\0abc1234\ndiff --git a/a.md b/a.md\n+++ b/a.md\n@@ -0,0 +1,3 @@\n"
+    diff += "+a\f/home/" + NAME + "/x\r\n+b\r/Users/" + NAME + "/y\n+c\u2028C:\\Users\\" + NAME + "\\z\n"
+    outputs = {"%h%x00%an": "", "%h%x00%B": "", "%x00%h": diff}
+    monkeypatch.setattr(
+        scan_public.subprocess,
+        "run",
+        lambda args, **k: Done(next(v for key, v in outputs.items() if any(key in a for a in args))),
+    )
+    assert len(scan_public.scan_commits("a..b")) == 3
+
+
 def test_commits_are_scanned_in_a_real_repository(tmp_path):
     def git(*args):
         identity = ["-c", "user.name=Test", "-c", "user.email=noreply@example.com", "-c", "init.defaultBranch=main"]
@@ -148,7 +184,7 @@ def test_commits_are_scanned_in_a_real_repository(tmp_path):
     git("commit", "-q", "-m", "side")
     git("switch", "-q", "main")
     (tmp_path / "gr\u00fc\u00dfe \u00e4.md").write_text("see /home/" + NAME + "/a\n", encoding="utf-8")
-    (tmp_path / 'q"uote.md').write_text("open /Users/" + NAME + "/b\n", encoding="utf-8")
+    (tmp_path / "del\x7f.md").write_text("open /Users/" + NAME + "/b\n", encoding="utf-8")  # git C-quotes it
     git("add", "-A")
     git("commit", "-q", "-m", "main")
     git("merge", "-q", "--no-ff", "--no-commit", "side")
@@ -158,7 +194,7 @@ def test_commits_are_scanned_in_a_real_repository(tmp_path):
     (tmp_path / "base.md").write_text("base\n", encoding="utf-8")
     findings = scan_public.scan_commits("start..HEAD", root=tmp_path)
     assert any("gr\u00fc\u00dfe \u00e4.md: home folder" in f for f in findings), findings
-    assert any('q"uote.md: macOS user folder' in f for f in findings), findings
+    assert any("del\x7f.md: macOS user folder" in f for f in findings), findings
     assert any("side.md: Windows user folder" in f for f in findings), findings
 
 

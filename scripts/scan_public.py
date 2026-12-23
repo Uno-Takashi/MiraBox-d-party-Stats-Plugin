@@ -133,7 +133,8 @@ def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -
         root, "log", "-p", "--no-color", "--diff-merges=first-parent", "--src-prefix=a/", "--dst-prefix=b/",
         "--format=%x00%h", revisions,
     )  # fmt: skip
-    for line in log.splitlines():
+    for line in log.split("\n"):  # not splitlines(): a form feed or U+2028 inside an added line must stay in it
+        line = line.removesuffix("\r")
         if line.startswith("\0"):
             commit, path, in_header = line[1:], "", False
         elif line.startswith("diff --git "):
