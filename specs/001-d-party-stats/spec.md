@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Confirmed by the user on 2026-12-24 (every recommended option: spec as written; feasibility approved as "go";
+designs chosen in `design.md`)
 
 **Input**: User description: "d-party Stats: a MiraBox Stream Dock plugin that shows the public statistics of
 d-party (the figures on https://d-party.net/stats) on keys and on the N4 Pro control bar. Device: N4 Pro E (keys
@@ -143,7 +144,7 @@ of bars and their relative heights for both windows, and the series switch from 
 - **A period changed while its figures are being read**: the answer for the old period is kept for later but
   does not replace the figures of the new one.
 - **Figures too long to fit**: large figures are shortened (for example 52,827 stays whole, 1,234,567 becomes
-  1.2M) so that every figure fits its picture.
+  1.23M) so that every figure fits its picture.
 - **Stream Dock restarted or the plugin restarted**: settings, including the knob's period or window, come back;
   figures are read again.
 - **The computer's clock is wrong**: "today" is always d-party's own today, as reported in the daily series.

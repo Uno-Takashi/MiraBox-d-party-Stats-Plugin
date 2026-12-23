@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+
+<rect width="144" height="144" fill="#111418"/>
+<g color="#ffffff" transform="translate(0 0) scale(1)">
+
+<g fill="currentColor">
+  <path d="M32 20 H112 V46 H96 V36 H32 Z"/>
+  <path d="M32 108 H96 V98 H112 V124 H32 Z"/>
+</g>
+<path class="accent" fill="#fb2c36" d="M32 36 H56 L86 72 L56 108 H32 L62 72 Z" color="#fb2c36"/>
+
+</g>
+</svg>

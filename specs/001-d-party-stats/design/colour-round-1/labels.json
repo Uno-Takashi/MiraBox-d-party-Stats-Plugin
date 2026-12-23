@@ -1,0 +1,114 @@
+[
+  {
+    "label": "A",
+    "file": "design/colour/plugin/mark-dp-mono.svg"
+  },
+  {
+    "label": "B",
+    "file": "design/colour/plugin/mark-dp-flat.svg"
+  },
+  {
+    "label": "C",
+    "file": "design/colour/plugin/mark-dp-duotone.svg"
+  },
+  {
+    "label": "D",
+    "file": "design/colour/plugin/mark-dp-gradient.svg"
+  },
+  {
+    "label": "E",
+    "file": "design/colour/plugin/mark-dp-pastel.svg"
+  },
+  {
+    "label": "F",
+    "file": "design/colour/plugin/mark-dp-neon.svg"
+  },
+  {
+    "label": "G",
+    "file": "design/colour/plugin/mark-dp-off.svg"
+  },
+  {
+    "label": "H",
+    "file": "design/colour/live/filled-people-live-mono.svg"
+  },
+  {
+    "label": "I",
+    "file": "design/colour/live/filled-people-live-flat.svg"
+  },
+  {
+    "label": "J",
+    "file": "design/colour/live/filled-people-live-duotone.svg"
+  },
+  {
+    "label": "K",
+    "file": "design/colour/live/filled-people-live-gradient.svg"
+  },
+  {
+    "label": "L",
+    "file": "design/colour/live/filled-people-live-pastel.svg"
+  },
+  {
+    "label": "M",
+    "file": "design/colour/live/filled-people-live-neon.svg"
+  },
+  {
+    "label": "N",
+    "file": "design/colour/live/filled-people-live-off.svg"
+  },
+  {
+    "label": "O",
+    "file": "design/colour/totals/filled-sigma-mono.svg"
+  },
+  {
+    "label": "P",
+    "file": "design/colour/totals/filled-sigma-flat.svg"
+  },
+  {
+    "label": "Q",
+    "file": "design/colour/totals/filled-sigma-duotone.svg"
+  },
+  {
+    "label": "R",
+    "file": "design/colour/totals/filled-sigma-gradient.svg"
+  },
+  {
+    "label": "S",
+    "file": "design/colour/totals/filled-sigma-pastel.svg"
+  },
+  {
+    "label": "T",
+    "file": "design/colour/totals/filled-sigma-neon.svg"
+  },
+  {
+    "label": "U",
+    "file": "design/colour/totals/filled-sigma-off.svg"
+  },
+  {
+    "label": "V",
+    "file": "design/colour/trend/filled-bars-today-mono.svg"
+  },
+  {
+    "label": "W",
+    "file": "design/colour/trend/filled-bars-today-flat.svg"
+  },
+  {
+    "label": "X",
+    "file": "design/colour/trend/filled-bars-today-duotone.svg"
+  },
+  {
+    "label": "Y",
+    "file": "design/colour/trend/filled-bars-today-gradient.svg"
+  },
+  {
+    "label": "Z",
+    "file": "design/colour/trend/filled-bars-today-pastel.svg"
+  },
+  {
+    "label": "AA",
+    "file": "design/colour/trend/filled-bars-today-neon.svg"
+  },
+  {
+    "label": "AB",
+    "file": "design/colour/trend/filled-bars-today-off.svg"
+  }
+]

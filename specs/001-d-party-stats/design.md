@@ -4,7 +4,8 @@
      Stream Dock skill) and the user's picks. Sheets live next to it in design/; plan.md links this file; the
      state names here become the states of data-model.md. -->
 
-Status: **round 1 shown on 2026-12-24, waiting for the user's picks.** All sample figures are invented.
+Status: **round 1 decided on 2026-12-24** (every recommended option); the icon colour is waiting for the user
+(colour round 1 below). All sample figures are invented.
 
 The PNGs were rendered from each sheet's `sheet.svg` with headless Chrome on Windows (the optional resvg renderer
 of `svg-tools.mjs` is not installed); text in the mockups uses the system font, while the device pictures will be
@@ -14,14 +15,15 @@ drawn by the plugin's renderer, so letter shapes and widths will differ slightly
 
 | Date | Decision | Chosen | From |
 |---|---|---|---|
-| - | Icon family | waiting | outline, rounded, filled, pixel |
-| - | Plugin and category icon | waiting | the family's chart bubble, the d-party mark |
-| - | Live knob | waiting | layout A (two columns), B (two rows) |
-| - | Totals knob | waiting | layout A (three rows), B (three columns) |
-| - | Trend knob | waiting | layout A (bars below), B (figure left, bars right) |
-| - | Key faces | waiting | one layout per action |
+| 2026-12-24 | Icon family | **filled** (C, G, K, O of icons round 1) | outline, rounded, filled, pixel |
+| 2026-12-24 | Plugin and category icon | **the d-party mark** (Q) | the family's chart bubble, the d-party mark |
+| 2026-12-24 | Live knob | **layout A** (two columns) | A, B |
+| 2026-12-24 | Totals knob | **layout A** (three rows, up to five digits whole) | A, B |
+| 2026-12-24 | Trend knob | **layout A** (bars below) | A, B |
+| 2026-12-24 | Key faces | **as shown** in key faces round 1 | one layout per action |
 | 2026-12-24 | Default theme | **mono** (white on black), as the constitution requires | - |
-| - | Colour themes offered | waiting | red (the d-party mark's #fb2c36), blue (#60a5fa), none |
+| 2026-12-24 | Colour themes offered | **red** (the d-party mark's #fb2c36) besides mono | red, blue, none |
+| - | Icon colour | waiting | colour round 1 |
 
 The d-party mark is used with the permission of its owner, given on 2026-12-24 (the d-party project, MIT
 licence).
@@ -45,6 +47,21 @@ Round 1 (monochrome, 2026-12-24): [design/icons-round-1/sheet.png](design/icons-
 | 2 | rounded | 10 px strokes, round corners and ends |
 | 3 | filled | solid shapes with knocked-out details |
 | 4 | pixel | drawn with 12 px cells, blocky |
+
+Colour round 1 (2026-12-24, the chosen filled family and the mark):
+[design/colour-round-1/sheet.png](design/colour-round-1/sheet.png) (letters in `design/colour-round-1/labels.json`).
+One row per subject (A-G the mark, H-N live, O-U totals, V-AB trend), one column per treatment, accent #fb2c36
+(the mark's red) and accent 2 #ff9f43 (orange).
+
+| Column | Treatment | Look |
+|---|---|---|
+| 1 | mono | white on black |
+| 2 | flat | red on a dark tile (#111418); the mark as on the d-party site |
+| 3 | duotone | white with the accent parts (live dot, chevron, today's bar) red |
+| 4 | gradient | red to orange |
+| 5 | pastel | pale red tile, dark red lines |
+| 6 | neon | glowing red, accent parts orange |
+| 7 | off | dim grey (#5a5a5a), for a stale or disabled key |
 
 ## Control bar
 
@@ -107,7 +124,8 @@ mono / red / blue in the columns.
 
 ## Regenerating
 
-- Source SVGs (repository root): `design/icons/` (written by `design/tools/make_icons.py <design/icons>
+- Source SVGs (repository root): `design/icons/`, the colour treatments in `design/colour/` (`svg-tools.mjs treat
+  <icon> --treatment all --accent "#fb2c36" --accent2 "#ff9f43"`, plus `--treatment off`) (written by `design/tools/make_icons.py <design/icons>
   <path to the d-party repository's frontend/src/components/logo-data.ts>`), control-bar and key-face mockups in
   `design/knob/` and `design/key/` (written by `design/tools/make_mockups.py design`).
 - Sheets: `node <skill>/scripts/svg-tools.mjs sheet --size key|knob --columns <n> --png --browser <browser>
