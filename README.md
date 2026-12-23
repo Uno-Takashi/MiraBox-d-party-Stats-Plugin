@@ -148,7 +148,8 @@ To report a problem, open an issue with the end of `plugin.log` ([CONTRIBUTING.m
   run and send back: [docs/testing-macos.md](docs/testing-macos.md).
 - **On the device**: on 2026-12-24 the user placed the actions on an N4 Pro E (MiraBox Stream Dock 3.10.206,
   Windows 11) and confirmed the pictures and the controls against d-party.net/stats; that read all seven requests on
-  the real service. An hour-long run with its log has not been recorded yet.
+  the real service. The log showed each visible statistic read exactly once a minute over two runs of six and seven minutes; an
+  hour-long run has not been recorded yet.
 - **`304`, `429` and `503` from the real service**: never provoked on purpose; tests cover them with a fake d-party.
 - **Upstream-only Stream Dock events**: the tap on the control bar (`touchTap`) and waking from sleep
   (`systemDidWakeUp`, after which the plugin reads the visible figures again, still at most once a minute each) are

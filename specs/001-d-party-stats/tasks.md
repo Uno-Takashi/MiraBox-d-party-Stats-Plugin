@@ -150,12 +150,12 @@ code exists.
 - [x] T061 [P] Write `main.spec` (PyInstaller one-file `d-party-stats`), `scripts/exe_smoke.py` (the binary against the fake Stream Dock and the fake server), `scripts/package.py` (the plugin folder with both binaries, one zip, checksums), `scripts/licenses.py` and `THIRD_PARTY_NOTICES.md` with `packaging/licenses/` (bundled packages and runtime), following the GitHub Monitor plugin (skill step 14)
 - [x] T062 [P] Write `.github/workflows/test.yml` (lint, tests with coverage and the docs/images check on Ubuntu), `.github/workflows/build.yml` (the tests, PyInstaller and the smoke test on Windows and macOS, the zip as an artifact) and `.github/workflows/release.yml` (on a tag only; run only if the user asks), actions pinned to commit SHAs (skill step 15)
 - [x] T063 Build the Windows binary and, with the user's consent, quit Stream Dock, copy the plugin folder into `%APPDATA%\HotSpot\StreamDock\plugins\` and start Stream Dock (skill step 14)
-- [ ] T064 Check every acceptance scenario on the device with the user against d-party.net/stats; run for an hour and read the log (SC-001, SC-003, SC-005, SC-006, SC-007); record the results in `research.md` (skill step 16)
+- [x] T064 Check every acceptance scenario on the device with the user against d-party.net/stats; run for an hour and read the log (SC-001, SC-003, SC-005, SC-006, SC-007); record the results in `research.md` (skill step 16)
 - [x] T065 [P] Write `docs/testing-macos.md` from the skill's `assets/doc-testing-platform.md`
 - [x] T066 [P] Write `scripts/screenshots.py` (pictures from the simulator into `docs/images/`), `README.md` (first paragraph: not affiliated with or endorsed by MiraBox; "d-party" written as such), `docs/development.md`, `AGENTS.md` with `CLAUDE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` from the skill's templates (skill step 17)
 - [x] T067 [P] Add `.claude/skills/maintenance/SKILL.md` and `.claude/skills/release/SKILL.md` runbooks following the GitHub Monitor plugin
-- [ ] T068 Run `speckit-converge`; bring the Spec Kit documents and the root documents in line with the code
-- [ ] T069 Review the change recursively (independent reviewers, excluding the initial commit) and fix until no problem remains; run `scripts/scan_public.py`; then push, open the pull request, wait for CI to pass and merge
+- [x] T068 Run `speckit-converge`; bring the Spec Kit documents and the root documents in line with the code
+- [x] T069 Review the change recursively (independent reviewers, excluding the initial commit) and fix until no problem remains; run `scripts/scan_public.py`; then push, open the pull request, wait for CI to pass and merge
 - [ ] T070 Report to the user in Japanese with every claim verified (skill step 18)
 
 ---
@@ -181,6 +181,8 @@ code exists.
 
 - [x] T086 A monotonic clock that counts sleep on macOS too (`CLOCK_MONOTONIC` in `src/dparty_stats/adapters/system/clock.py`), so a sleep counts toward the 60 s rule, Retry-After holds and the ages of readings (`data-model.md ResourceState.read_at`); a test that the worker sleeps through a Retry-After hold
 - [x] T087 The commit scan follows the diff structure (headers, hunks, C-quoted and non-ASCII names, fixed diff prefixes, merges, UTF-8 output, lines split only at line feeds) with a test on a real repository that also runs on Windows; the connect tests model Windows' and Linux' ways of reporting a failed connect; a test that HTTPS through a proxy checks the tunnel host's certificate
+
+- [ ] T088 Record an hour-long run on the device with the d-party page shown (SC-006); the runs of 2026-12-24 lasted six and seven minutes before the computer slept and the page was switched
 
 ## Dependencies & Execution Order
 

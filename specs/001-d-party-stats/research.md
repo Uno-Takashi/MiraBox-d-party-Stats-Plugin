@@ -105,8 +105,11 @@ no cookies.
 - Verified on the device (N4 Pro E, MiraBox Stream Dock 3.10.206, Windows 11, 2026-12-24): the plugin, built on this
   PC with PyInstaller and installed into Stream Dock's plugins folder, registered and read d-party.net; the user
   placed the actions and confirmed the pictures and the controls ("display OK"). After the address race was added,
-  the log showed every visible resource read exactly every 60 s (six resources, 05:33 to 05:40, no warning or
-  error).
+  the log showed every visible resource read exactly every 60 s (six resources, 05:33 to 05:40 and, with the
+  current build, 05:41 to 05:47 including knob turns, no warning or error). The computer then slept (05:48 to 06:43,
+  Windows' power events); after the wake Stream Dock restarted the plugin and switched pages, so the d-party controls
+  were hidden and, as designed, nothing more was read. An hour-long run with the d-party page shown (SC-006) has not
+  been recorded.
 - Verified from the source only: the shapes of the four endpoints the plugin does not use, the 5-minute cache, the
   proxy's limit, the days without data filled with 0.
 - Not verified: macOS (no Mac here: CI only); the behaviour under a `429` or `503` from the real service (never
