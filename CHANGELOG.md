@@ -6,7 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-No version has been released yet.
+## [0.1.0] - 2026-12-24
+
+The first release. Tested on an N4 Pro E with MiraBox Stream Dock 3.10.206 on Windows 11: the pictures and the
+controls of every action, and each visible statistic read exactly once a minute (two runs of six and seven minutes).
+An hour-long run on the device has not been recorded yet. macOS (Apple silicon) is built and smoke-tested by CI only:
+see [docs/testing-macos.md](docs/testing-macos.md).
 
 ### Added
 
@@ -23,7 +28,11 @@ No version has been released yet.
 - Themes mono (white on black, the default) and red.
 - Read-only access to d-party's public statistics API: seven `GET` endpoints checked against one allow-list, each
   statistic read at most once a minute, one request at a time and only for visible controls, back-off from 60
-  seconds up to 15 minutes, `Retry-After` obeyed up to an hour, conditional requests when d-party sends validators.
-  No credentials, cookies or telemetry.
+  seconds up to 15 minutes, `Retry-After` obeyed for every statistic up to an hour, a 10-second timeout for the whole
+  request, IPv4 and IPv6 addresses tried side by side, conditional requests when d-party sends validators. No
+  credentials, cookies or telemetry.
 - Windows and macOS (Apple silicon) builds in CI with a smoke test, licence texts and checksums, and a release
   workflow that adds build provenance; the macOS build is built and smoke-tested by CI only.
+
+[Unreleased]: https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin/releases/tag/v0.1.0

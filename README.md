@@ -77,8 +77,8 @@ Select a placed key or knob in Stream Dock to see its settings. Settings come ba
    [latest release](https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin/releases/latest) and check the zip
    against `SHA256SUMS.txt` (and, if you like,
    `gh attestation verify com.unotakashi.d-party-stats.sdPlugin.zip --repo Uno-Takashi/MiraBox-d-party-Stats-Plugin`).
-   No version has been released yet: until then, take the zip from the `release-files` artifact of a CI run, or
-   build it yourself ([docs/development.md](docs/development.md), "Building").
+   To try unreleased changes, take the zip from the `release-files` artifact of a CI run, or build it yourself
+   ([docs/development.md](docs/development.md), "Building").
 2. **Quit MiraBox Stream Dock completely** (right-click its tray icon, Quit): it keeps running in the background
    otherwise.
 3. Unzip into the plugins folder, so that `com.unotakashi.d-party-stats.sdPlugin` is a folder there:
