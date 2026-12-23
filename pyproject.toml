@@ -1,0 +1,56 @@
+[project]
+name = "d-party-stats-plugin"
+version = "0.1.0"
+description = "MiraBox Stream Dock plugin: d-party's public statistics (live users and rooms, period totals, daily trends) on keys and knobs"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "certifi>=2026.11.20",
+    "pillow>=13",
+    "websocket-client>=1.9.2",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "ruff>=0.17.8",
+    "websockets>=17.4",
+]
+
+[tool.uv]
+# Do not resolve versions published less than a day ago (a delay against hijacked releases).
+exclude-newer = "1 day"
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+addopts = "--cov --cov-report=term-missing:skip-covered"
+
+[tool.coverage.run]
+branch = true
+source = ["src/dparty_stats"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "\\.\\.\\.$",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "."]
+# The design generators (design/tools) hold long SVG strings; they are not part of the plugin.
+extend-exclude = ["design"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

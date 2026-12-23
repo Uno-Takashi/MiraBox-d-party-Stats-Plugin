@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>d-party Stats settings</title>
+  <link rel="stylesheet" href="pi.css" />
+</head>
+
+<body>
+  <!-- Every element with data-setting="name" is bound to the action's settings.name and saved on change.
+       data-action="live" (totals, trend) shows a row only for that action; data-controller="Keypad" or "Knob" only
+       for that placement. The plugin checks every value and falls back to the default for anything else. -->
+  <div class="row" data-action="live" data-controller="Keypad">
+    <label for="show">Show</label>
+    <select id="show" data-setting="show" data-default="both">
+      <option value="both">Users and rooms</option>
+      <option value="users">Users connected</option>
+      <option value="rooms">Rooms open</option>
+    </select>
+  </div>
+  <div class="row" data-action="totals" data-controller="Keypad">
+    <label for="metric">Figure</label>
+    <select id="metric" data-setting="metric" data-default="users">
+      <option value="users">Users</option>
+      <option value="rooms">Rooms</option>
+      <option value="reactions">Reactions</option>
+    </select>
+  </div>
+  <div class="row" data-action="totals">
+    <label for="days">Period</label>
+    <select id="days" data-setting="days" data-default="365">
+      <option value="1">1 day</option>
+      <option value="7">7 days</option>
+      <option value="30">30 days</option>
+      <option value="365">365 days</option>
+    </select>
+  </div>
+  <div class="row" data-action="trend">
+    <label for="series">Series</label>
+    <select id="series" data-setting="series" data-default="entries">
+      <option value="entries">Entries per day</option>
+      <option value="rooms">Rooms per day</option>
+    </select>
+  </div>
+  <div class="row" data-action="trend">
+    <label for="window">Window</label>
+    <select id="window" data-setting="window" data-default="7">
+      <option value="7">7 days</option>
+      <option value="30">30 days</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="theme">Look</label>
+    <select id="theme" data-setting="theme" data-default="mono">
+      <option value="mono">White (like Stream Dock's own controls)</option>
+      <option value="red">d-party red</option>
+    </select>
+  </div>
+  <p class="note" data-action="totals" data-controller="Knob">Turn the knob to change the period.</p>
+  <p class="note" data-action="trend" data-controller="Knob">Turn the knob to switch between 7 and 30 days.</p>
+  <p class="note">Figures refresh every minute from d-party.net. Press to open the stats page.</p>
+  <script src="pi.js"></script>
+</body>
+
+</html>
