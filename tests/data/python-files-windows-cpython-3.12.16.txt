@@ -1,0 +1,21 @@
+# The files of the Python installation in the Windows binary of a MiraBox Stream Dock plugin in Python (Pillow,
+# websocket-client) built by CI with uv's CPython 3.12.16, relative to sys.base_prefix: kind <TAB> path. Recorded
+# from a real build's PKG-00.toc (its BINARY and EXTENSION entries whose source is in sys.base_prefix). After the
+# first CI build of your plugin, replace this list with the same entries of its own build/main/PKG-00.toc.
+BINARY	DLLs/libcrypto-3-x64.dll
+BINARY	DLLs/libffi-8.dll
+BINARY	DLLs/libssl-3-x64.dll
+BINARY	python312.dll
+BINARY	vcruntime140.dll
+EXTENSION	DLLs/_bz2.pyd
+EXTENSION	DLLs/_ctypes.pyd
+EXTENSION	DLLs/_decimal.pyd
+EXTENSION	DLLs/_elementtree.pyd
+EXTENSION	DLLs/_hashlib.pyd
+EXTENSION	DLLs/_lzma.pyd
+EXTENSION	DLLs/_queue.pyd
+EXTENSION	DLLs/_socket.pyd
+EXTENSION	DLLs/_ssl.pyd
+EXTENSION	DLLs/pyexpat.pyd
+EXTENSION	DLLs/select.pyd
+EXTENSION	DLLs/unicodedata.pyd

@@ -1,0 +1,92 @@
+name: Build
+
+# Builds the plugin binary on each system (PyInstaller does not cross-compile), smoke-tests it against a fake
+# MiraBox Stream Dock on the simulated d-party, and assembles the plugin zip with the Windows exe and the macOS binary.
+# MiraBox Stream Dock has no Linux version. Called by ci.yml (pushes to main, pull requests) and release.yml (tags).
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: A release tag such as v0.1.0; when given, the package checks it against the version.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  binaries:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+          - os: macos-latest
+            platform: macos-arm64
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Tests on this system
+        run: uv run pytest -q -p no:cacheprovider
+      - name: Build the plugin binary
+        run: uv run pyinstaller --noconfirm main.spec
+      - name: Smoke test of the plugin binary (simulated d-party, fake Stream Dock)
+        run: uv run python scripts/exe_smoke.py
+      - name: Full licence texts of everything the binary bundles (fails if one has none)
+        shell: bash
+        run: uv run python scripts/licenses.py --platform "$PLATFORM" --build build/main --out "dist/THIRD_PARTY_LICENSES-$PLATFORM.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: build-${{ matrix.platform }}
+          path: |
+            dist/d-party-stats.exe
+            dist/d-party-stats
+            dist/THIRD_PARTY_LICENSES-*.txt
+          if-no-files-found: error
+
+  package:
+    name: Package
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG_ARG: ${{ inputs.tag != '' && format('--check-tag {0}', inputs.tag) || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: build-*
+          path: dist
+          merge-multiple: true
+      - name: The plugin zip (Windows exe + macOS binary)
+        run: >-
+          uv run --no-project python scripts/package.py plugin --win dist/d-party-stats.exe --mac dist/d-party-stats
+          --licenses dist/THIRD_PARTY_LICENSES-windows-x86_64.txt --licenses dist/THIRD_PARTY_LICENSES-macos-arm64.txt
+          --require-all $TAG_ARG
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum com.unotakashi.d-party-stats.sdPlugin.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/com.unotakashi.d-party-stats.sdPlugin.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

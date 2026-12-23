@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Placeholder user names in documents and tests ("someone", "<user>") and CI runners' accounts are not personal.
-_NOT_PERSONAL = r"(?!(?:runner|runneradmin|someone|user|you|Shared|Public)\b|<)"
+# Placeholder user names ("someone", "<user>"), the Dev Container's "vscode" and CI runners' accounts are not personal.
+_NOT_PERSONAL = r"(?!(?:runner|runneradmin|vscode|someone|user|you|Shared|Public)\b|<)"
 PATTERNS = {
     "home folder": re.compile(r"/home/" + _NOT_PERSONAL + r"[A-Za-z0-9_.-]+/"),
     "macOS user folder": re.compile(r"/Users/" + _NOT_PERSONAL + r"[A-Za-z0-9_.-]+/"),
