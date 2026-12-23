@@ -206,3 +206,19 @@ def test_parse_errors_are_not_leaked_as_exceptions(fake, client, monkeypatch):
     monkeypatch.setattr(module, "parse", broken)
     with pytest.raises(FetchFailed, match="unexpected answer: changed"):
         client.fetch(stats.USER_ALIVE, None, None)
+
+
+def test_connections_race_the_hosts_addresses(fake, monkeypatch):
+    from dparty_stats.adapters.dparty import client as module
+
+    used = []
+
+    real = module.create_connection
+
+    def recording(address, *args, **kwargs):
+        used.append((address, kwargs.get("check") is not None))
+        return real(address, *args, **kwargs)
+
+    monkeypatch.setattr(module, "create_connection", recording)
+    assert DPartyClient(fake.base).fetch(stats.USER_ALIVE, None, None).reading == Count(10)
+    assert used and used[0][1]  # connect.py's race, with the guard's check

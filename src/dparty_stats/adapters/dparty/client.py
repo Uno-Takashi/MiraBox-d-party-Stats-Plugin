@@ -1,7 +1,8 @@
 """The d-party client: HTTPS GETs through the request gate (contracts/d-party.md).
 
 The standard library's urllib with an opener that has no cookie handler and refuses every redirect (a redirect
-could leave the host the gate approved); TLS roots from certifi; at most MAX_BODY bytes read. A loopback test base
+could leave the host the gate approved); TLS roots from certifi; at most MAX_BODY bytes read. The host's addresses are
+raced (connect.py), so a dead IPv6 route does not stall a read. A loopback test base
 never goes through a proxy; the real base uses the system's proxy settings like a browser would.
 
 The timeout covers the whole request: the request runs on a helper thread and the caller waits at most TIMEOUT
@@ -12,6 +13,7 @@ reason that is safe to log.
 
 from __future__ import annotations
 
+import functools
 import http.client
 import socket
 import ssl
@@ -26,6 +28,7 @@ from ..._version import VERSION
 from ...application.ports import Fetched, FetchFailed
 from ...domain.gate import REAL_BASE, Gate, RequestRefused
 from ...domain.stats import Resource, UnexpectedAnswer, parse
+from .connect import create_connection
 
 USER_AGENT = f"d-party-stats-streamdock/{VERSION} (+https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin)"
 TIMEOUT = 10.0
@@ -82,9 +85,14 @@ class _Guard:
 
 
 def _guarded(base: type, guard: _Guard) -> type:
-    """An http.client connection class that registers its socket with `guard` and sends nothing once abandoned."""
+    """An http.client connection class that races the host's addresses (connect.py), registers its socket with
+    `guard` and sends nothing once abandoned."""
 
     class Guarded(base):
+        def __init__(self, *args, **kwargs) -> None:
+            super().__init__(*args, **kwargs)
+            self._create_connection = functools.partial(create_connection, check=guard.check)
+
         def connect(self) -> None:
             guard.check()
             super().connect()
