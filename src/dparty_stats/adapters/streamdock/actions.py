@@ -52,7 +52,8 @@ class StatsAction(Action):
         self.redraw()
 
     def on_will_disappear(self) -> None:
-        self._visible = False
+        with self._draw_lock:  # a redraw already running on another thread finishes before the control is hidden
+            self._visible = False
         self.services.scheduler.unsubscribe(self.context)
 
     def on_did_receive_settings(self, settings: dict) -> None:

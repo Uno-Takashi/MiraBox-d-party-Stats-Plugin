@@ -1,11 +1,15 @@
 """Scan the tracked files of this public repository for personal data before a push (constitution, principle III).
 
-Finds paths from a developer's machine (home folders on Linux and macOS, Windows user folders, WSL mounts of them)
-and e-mail addresses other than no-reply ones. Extra words to look for (a name, a private address) can be given
-without committing them: `--words-file <file>` (one word per line) or the environment variable SCAN_PUBLIC_WORDS
-(comma-separated). Exit code 0 when nothing is found, 1 otherwise.
+Finds paths from a developer's machine (home folders on Linux and macOS, Windows user folders, WSL paths in both
+directions) and e-mail addresses other than no-reply ones; files that are neither UTF-8 nor UTF-16 text are reported
+for a check by hand. `--commits origin/main..HEAD` also checks the authors and committers of the commits about to be
+pushed. Lists of installed software are not recognised automatically: look at new files before a push.
 
-    uv run --frozen python scripts/scan_public.py [--words-file FILE]
+Extra words to look for (a name, a private address) can be given without committing them: `--words-file <file>`
+(one word per line) or the environment variable SCAN_PUBLIC_WORDS (comma-separated). Exit code 0 when nothing is
+found, 1 otherwise.
+
+    uv run --frozen python scripts/scan_public.py [--words-file FILE] [--commits origin/main..HEAD]
 """
 
 from __future__ import annotations
@@ -21,13 +25,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Placeholder user names ("someone", "<user>"), the Dev Container's "vscode" and CI runners' accounts are not personal.
-_NOT_PERSONAL = r"(?!(?:runner|runneradmin|vscode|someone|user|you|Shared|Public)\b|<)"
-PATTERNS = {
-    "home folder": re.compile(r"/home/" + _NOT_PERSONAL + r"[A-Za-z0-9_.-]+/"),
-    "macOS user folder": re.compile(r"/Users/" + _NOT_PERSONAL + r"[A-Za-z0-9_.-]+/"),
-    "Windows user folder": re.compile(r"[A-Za-z]:\\+Users\\+" + _NOT_PERSONAL + r"[^\\\s\"'<>]+", re.IGNORECASE),
-    "e-mail address": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"),
+NOT_PERSONAL = frozenset({"runner", "runneradmin", "vscode", "someone", "user", "you", "shared", "public", "default"})
+PLACEHOLDER_STARTS = ("{", "$", "%", "*")  # {NAME}, $USER, %USERNAME%, a glob
+_NAME = r"(?P<name>[^/\\\s\"'`<>()\[\],;:]+)"
+_END = r"(?=[/\\\s\"'`<>()\[\],;:]|$)"
+FOLDERS = {
+    "home folder": re.compile(r"/home/" + _NAME + _END),
+    "macOS user folder": re.compile(r"/Users/" + _NAME + _END),
+    "Windows user folder": re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+" + _NAME + _END, re.IGNORECASE),
+    "WSL path": re.compile(r"\\\\wsl(?:\.localhost|\$)\\[^\\\s]+\\home\\" + _NAME + _END, re.IGNORECASE),
 }
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 ALLOWED_EMAILS = re.compile(
     r"(^noreply@|^no-reply@|@users\.noreply\.github\.com$|@example\.(?:com|org|net)$)", re.IGNORECASE
 )
@@ -46,15 +54,47 @@ def scan_text(name: str, text: str, words: Iterable[str] = ()) -> list[str]:
     findings = []
     lowered_words = [w.lower() for w in words if w]
     for number, line in enumerate(text.splitlines(), 1):
-        for kind, pattern in PATTERNS.items():
+        for kind, pattern in FOLDERS.items():
             for match in pattern.finditer(line):
-                found = match.group(0)
-                if kind == "e-mail address" and (ALLOWED_EMAILS.search(found) or LICENCE_FILES.match(name)):
-                    continue
-                findings.append(f"{name}:{number}: {kind}: {found}")
+                person = match.group("name")
+                if person.lower() not in NOT_PERSONAL and not person.startswith(PLACEHOLDER_STARTS):
+                    findings.append(f"{name}:{number}: {kind}: {match.group(0)}")
+        for match in EMAIL.finditer(line):
+            if not (ALLOWED_EMAILS.search(match.group(0)) or LICENCE_FILES.match(name)):
+                findings.append(f"{name}:{number}: e-mail address: {match.group(0)}")
         lowered = line.lower()
         findings += [f"{name}:{number}: listed word" for w in lowered_words if w in lowered]
     return findings
+
+
+def decode(data: bytes) -> str | None:
+    """The text of a file: UTF-8, or UTF-16 with a byte-order mark (what Windows PowerShell writes); else None."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            return None
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+
+def scan_commits(revisions: str, root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
+    """Author and committer names and addresses of the commits in `revisions` (for example origin/main..HEAD)."""
+    out = subprocess.run(
+        ["git", "log", "--format=%h%x00%an%x00%ae%x00%cn%x00%ce", revisions],
+        cwd=root, capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    findings = []
+    lowered_words = [w.lower() for w in words if w]
+    for line in out.splitlines():
+        commit, *people = line.split("\0")
+        for value in people:
+            if EMAIL.fullmatch(value) and not ALLOWED_EMAILS.search(value):
+                findings.append(f"commit {commit}: e-mail address: {value}")
+            findings += [f"commit {commit}: listed word" for w in lowered_words if w in value.lower()]
+    return sorted(set(findings))
 
 
 def load_words(words_file: str | None, environ: dict[str, str] | None = None) -> list[str]:
@@ -72,9 +112,9 @@ def scan(root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
         path = root / name
         if path.suffix.lower() in BINARY_SUFFIXES or not path.is_file():
             continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+        text = decode(path.read_bytes())
+        if text is None:
+            findings.append(f"{name}: not UTF-8 or UTF-16 text: check it by hand")
             continue
         findings += scan_text(name, text, words)
     return findings
@@ -83,8 +123,14 @@ def scan(root: Path = ROOT, words: Iterable[str] = ()) -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Scan tracked files for personal data before a push.")
     parser.add_argument("--words-file", help="a file of extra words to look for, one per line (not committed)")
+    parser.add_argument(
+        "--commits", metavar="REVISIONS", help="also check the authors of these commits (origin/main..HEAD)"
+    )
     args = parser.parse_args(argv)
-    findings = scan(ROOT, load_words(args.words_file))
+    words = load_words(args.words_file)
+    findings = scan(ROOT, words)
+    if args.commits:
+        findings += scan_commits(args.commits, ROOT, words)
     for finding in findings:
         print(finding)
     print(f"{len(findings)} finding(s)" if findings else "OK: nothing personal found")

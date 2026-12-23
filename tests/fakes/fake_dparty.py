@@ -41,6 +41,7 @@ class Override:
     body: bytes = b""
     delay: float = 0.0
     drip: bool = False  # send the body one byte at a time, each after `delay`
+    header_drip: bool = False  # send the status line and headers one byte at a time, each after `delay`
 
 
 class FakeDParty:
@@ -93,6 +94,15 @@ class FakeDParty:
             def do_GET(self) -> None:  # noqa: N802
                 self._record()
                 status, headers, body, delay, drip = fake.answer(self.path, dict(self.headers))
+                if drip == "headers":
+                    head = f"HTTP/1.0 {status} OK\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+                    try:
+                        for i in range(len(head)):
+                            time.sleep(delay)
+                            self.wfile.write(head[i : i + 1])
+                    except OSError:
+                        pass  # the client gave up
+                    return
                 if delay and not drip:
                     time.sleep(delay)
                 self.send_response(status)
@@ -140,7 +150,7 @@ class FakeDParty:
         with self._lock:
             if name in self.override:
                 o = self.override[name]
-                return o.status, dict(o.headers), o.body, o.delay, o.drip
+                return o.status, dict(o.headers), o.body, o.delay, ("headers" if o.header_drip else o.drip)
             json_headers = {"Content-Type": "application/json"}
             etag = self.etags.get(name or "")
             if etag:

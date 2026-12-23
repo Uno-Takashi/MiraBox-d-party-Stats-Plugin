@@ -47,6 +47,7 @@ def test_valid_values_are_kept(raw, expected):
         {"days": "2"},
         {"days": 0},
         {"days": "365 "},
+        {"days": "30\n"},
         {"days": True},
         {"days": 7.0},
         {"days": "abc"},

@@ -97,8 +97,8 @@ load on the service it is meant to watch.
 - English for code, comments, documents, UI strings and commit messages; Conventional Commits.
 - Installing anything outside the project, quitting MiraBox Stream Dock, copying into its plugins folder,
   pushing, tagging and publishing happen only with the user's consent.
-- CI runs the tests, lint and the per-OS builds on every push and pull request; GitHub Actions are pinned to
-  commit SHAs.
+- CI runs the tests, lint and the per-OS builds on every pull request and every push to `main`; GitHub Actions are
+  pinned to commit SHAs.
 
 ## Governance
 
@@ -108,4 +108,4 @@ expanded guidance, PATCH for wording) and a note in the pull request. Every plan
 its Constitution Check; reviews of pull requests check the request gate, the never-send list, the polling limits
 and the public-repository scan. Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24
+**Version**: 1.0.1 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24

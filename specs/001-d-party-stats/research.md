@@ -102,6 +102,9 @@ no cookies.
 
 - Verified on the real service: the three probed endpoints, their answers and headers, from Windows 11 on
   2026-12-24.
+- Verified on the device (N4 Pro E, MiraBox Stream Dock 3.10.206, Windows 11, 2026-12-24): the plugin, built on this
+  PC with PyInstaller and installed into Stream Dock's plugins folder, registered and read d-party.net; the user
+  placed the actions and confirmed the pictures and the controls ("display OK").
 - Verified from the source only: the other eight endpoints' shapes, the 5-minute cache, the proxy's limit.
 - Not verified: macOS (no Mac here: CI only); the behaviour under a `429` or `503` from the real service (never
   provoked on purpose; the fake d-party covers it).
@@ -130,6 +133,25 @@ Added by `speckit-plan` in step 5 (2026-12-24).
   gate approved; certifi gives the frozen macOS binary the same roots as Windows (as in the GitHub Monitor plugin).
 - **Alternatives considered**: `requests` or `httpx` (more dependencies and licences to bundle for no gain); following
   redirects (a redirect could leave the allowed host).
+
+### The whole-request timeout
+
+- **Decision**: run each request on a helper thread and wait at most 10 s for it; a request still running then is
+  abandoned: its sockets are shut down and its connection class refuses to send anything more. Added after the
+  review of 2026-12-24.
+- **Rationale**: urllib's timeout applies to each socket operation, so slow headers or several addresses could hold
+  the only worker for much longer than 10 s (measured: 3 s with a 0.5 s timeout); DNS cannot be interrupted at all.
+  The guard keeps "one request at a time" even when a late DNS answer arrives for an abandoned request.
+- **Alternatives considered**: a timer that only closes sockets (cannot stop DNS or a connect before the socket
+  exists); setting the remaining time before every socket operation (needs http.client internals, still not DNS).
+
+### Proxies
+
+- **Decision**: a loopback test base never uses a proxy; the real base uses the system's proxy settings.
+- **Rationale**: test traffic must stay on the machine (constitution I); for the real service a proxy only carries
+  the same request to d-party.net, as the user's browser does.
+- **Alternatives considered**: no proxy at all (the plugin would not work behind a required proxy); the system proxy
+  for every base (an environment proxy would receive the tests' requests).
 
 ### One scheduler for every resource
 

@@ -17,7 +17,7 @@ Plugin id `com.unotakashi.d-party-stats`; MiraBox Stream Dock 3.10.206 or later.
 | dialRotate | totals, trend (knobs) | payload.ticks | step the period or window, clamped; redraw at once; save with `setSettings`; live ignores turns |
 | dialUp | all (knobs) | | open the stats page as for keyUp |
 | touchTap (upstream) | all (knobs) | | the same as dialUp |
-| systemDidWakeUp (upstream) | - | | make every subscribed resource due now (still never sooner than 60 s after its last attempt) |
+| systemDidWakeUp (upstream) | - | | make every subscribed resource due now (still never sooner than 60 s after its last attempt, nor before the end of a `Retry-After` the service sent) |
 
 `keyDown` and `dialDown` are received and ignored (act on release).
 
@@ -39,16 +39,17 @@ the API at a loopback fake.
 
 ## Property inspector
 
-One page (`propertyInspector/index.html`, the MiraboxSpace property inspector library as in the skill's template)
-shows the rows of the current action and saves through `$settings` (no messages to the plugin):
+One page (`propertyInspector/index.html` with `pi.js`, a dependency-free script from the skill's template) shows the
+rows of the current action and placement and saves the whole settings object with `setSettings` (no messages to the
+plugin). Values are saved as the strings the selects hold; the plugin validates them:
 
 | Action | Rows |
 |---|---|
-| live | Show (keys): both / users / rooms; Theme |
-| totals | Figure (keys): users / rooms / reactions; Period: 1 / 7 / 30 / 365 days; Theme |
-| trend | Series: entries / rooms; Window: 7 / 30 days; Theme |
+| live | Show (keys): both / users / rooms; Look |
+| totals | Figure (keys): users / rooms / reactions; Period: 1 / 7 / 30 / 365 days; Look |
+| trend | Series: entries / rooms; Window: 7 / 30 days; Look |
 
-Theme: mono / red. Values and defaults: [../data-model.md](../data-model.md), Settings.
+Look (the `theme` setting): mono ("White") / red ("d-party red"). Values and defaults: [../data-model.md](../data-model.md), Settings.
 
 ## Manifest
 

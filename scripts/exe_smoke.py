@@ -3,11 +3,12 @@
     uv run python scripts/exe_smoke.py                      # dist/d-party-stats.exe (Windows) or dist/d-party-stats
     uv run python scripts/exe_smoke.py -- python main.py    # any command (the tests use the source)
 
-It starts the plugin with DPARTY_STATS_SIMULATOR=1 (invented figures, no network) and a temporary log folder,
-places a knob and keys of each action, checks the registration, that pictures of the exact sizes arrive, that a
-press opens the stats page (recorded to a file, no browser), that the plugin exits with code 0 when the connection
-closes, and that its log has no error. Exits 1 with the reason on any failure. Never reaches d-party.net or a real
-Stream Dock.
+Two scenarios: the simulator (DPARTY_STATS_SIMULATOR=1, invented figures, no network) and the real HTTP client
+(with its TLS set-up from certifi) against a local fake d-party on 127.0.0.1 (DPARTY_STATS_BASE_URL). Each places a
+knob and keys of each action with a temporary log folder, checks the registration, that pictures of the exact sizes
+arrive, that a press opens the stats page (recorded to a file, no browser), that the plugin exits with code 0 when
+the connection closes, and that its log has no error; the fake-server scenario also checks that figures were read.
+Exits 1 with the reason on any failure. Never reaches d-party.net or a real Stream Dock.
 """
 
 from __future__ import annotations
@@ -26,6 +27,10 @@ from pathlib import Path
 from websockets.asyncio.server import ServerConnection, serve
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tests.fakes.fake_dparty import FakeDParty  # noqa: E402  (a local fake: 127.0.0.1 only)
+
 PREFIX = "com.unotakashi.d-party-stats."
 SIZES = {"Keypad": (144, 144), "Knob": (176, 112)}
 TIMEOUT = 30.0
@@ -49,7 +54,7 @@ def png_size(url: str) -> tuple[int, int]:
     return struct.unpack(">II", data[16:24])
 
 
-async def scenario(command: list[str], name: str, tmp: Path) -> list[str]:
+async def scenario(command: list[str], name: str, tmp: Path, base: str | None = None) -> list[str]:
     """Run one scenario; returns what it saw (for the report)."""
     messages: asyncio.Queue[dict] = asyncio.Queue()
     connected = asyncio.Event()
@@ -73,9 +78,9 @@ async def scenario(command: list[str], name: str, tmp: Path) -> list[str]:
     logs = tmp / f"logs-{name}"
     env = {
         **{k: v for k, v in os.environ.items() if not k.startswith("DPARTY_STATS_")},
-        "DPARTY_STATS_SIMULATOR": "1",
         "PLUGIN_LOG_DIR": str(logs),
         "DPARTY_STATS_OPEN_LOG": str(opened),
+        **({"DPARTY_STATS_BASE_URL": base} if base else {"DPARTY_STATS_SIMULATOR": "1"}),
     }
     seen = []
     async with serve(handler, "127.0.0.1", 0) as server:
@@ -117,6 +122,8 @@ async def scenario(command: list[str], name: str, tmp: Path) -> list[str]:
         raise SmokeFailure(f"{name}: errors in the log:\n{log[-3000:]}")
     if "plugin start" not in log or "plugin stopped" not in log:
         raise SmokeFailure(f"{name}: the log is incomplete:\n{log[-3000:]}")
+    if base and "read user-alive: ok" not in log:
+        raise SmokeFailure(f"{name}: no figures were read from the fake d-party:\n{log[-3000:]}")
     seen.append(f"{name}: opened {opened.read_text(encoding='utf-8').strip()}")
     return seen
 
@@ -133,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             for line in asyncio.run(scenario(command, "simulator", Path(tmp))):
                 print(line)
+            with FakeDParty() as fake:
+                for line in asyncio.run(scenario(command, "fake-server", Path(tmp), fake.base)):
+                    print(line)
     except (SmokeFailure, TimeoutError) as e:
         print(f"smoke test failed: {e or 'timed out'}", file=sys.stderr)
         return 1

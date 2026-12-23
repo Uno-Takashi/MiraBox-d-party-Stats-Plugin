@@ -266,6 +266,77 @@ def test_a_good_read_after_failures_is_logged_once(scheduler, source, clock, log
     assert sum("recovered" in line for _, line in log.lines) == 1
 
 
+def test_wake_does_not_cancel_a_wait_the_service_asked_for(scheduler, source, clock):
+    source.answers["user-alive"] = FetchFailed("HTTP 429", retry_after="600")
+    scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)
+    clock.advance(SETTLE)
+    drain(scheduler)
+    clock.advance(90)
+    scheduler.wake()
+    for _ in range(509):
+        assert drain(scheduler) == 0
+        clock.advance(1)
+    clock.advance(1)
+    assert drain(scheduler) == 1
+
+
+def test_retry_after_counts_from_the_answer_not_the_request(source, clock, log):
+    def slow_503(resource, etag, last_modified):
+        clock.advance(8)  # the answer arrives 8 s after the request started
+        raise FetchFailed("HTTP 503", retry_after="300")
+
+    source.answers["user-alive"] = slow_503
+    scheduler = Scheduler(source, clock, log)
+    scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)
+    clock.advance(SETTLE)
+    drain(scheduler)
+    answered = clock.t
+    clock.advance(299)
+    assert drain(scheduler) == 0
+    clock.advance(1)
+    assert drain(scheduler) == 1
+    assert source.calls[-1][3] == answered + 300
+
+
+def test_an_absurd_retry_after_is_ignored_safely(scheduler, source, clock, log):
+    source.answers["user-alive"] = FetchFailed("HTTP 429", retry_after="9" * 5000)
+    scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)
+    clock.advance(SETTLE)
+    drain(scheduler)
+    assert scheduler.view(stats.USER_ALIVE).failed
+    assert not any(level == "error" for level, _ in log.lines)
+    clock.advance(59)
+    assert drain(scheduler) == 0
+    clock.advance(1)
+    assert drain(scheduler) == 1  # the normal back-off: an unreadable header is ignored
+
+
+def test_the_worker_sleeps_until_the_next_read(source, log):
+    class RecordingClock(FakeClock):
+        def __init__(self):
+            super().__init__()
+            self.waits = []
+
+        def wait(self, event, seconds):
+            self.waits.append(seconds)
+            return event.wait(0.01)
+
+    clock = RecordingClock()
+    done = threading.Event()
+    scheduler = Scheduler(source, clock, log)
+    scheduler.subscribe("ctx", [stats.USER_ALIVE], done.set)
+    clock.advance(SETTLE)
+    scheduler.start()
+    try:
+        assert done.wait(2)
+        threading.Event().wait(0.1)
+    finally:
+        scheduler.stop()
+    after_read = clock.waits[1:] if clock.waits and clock.waits[0] == 0 else clock.waits
+    assert after_read and all(55 <= w <= 60 for w in after_read)  # no busy loop, no oversleep
+    assert len(clock.waits) < 30
+
+
 def test_wake_makes_subscribed_resources_due_but_keeps_the_minute(scheduler, source, clock):
     source.answers["user-alive"] = FetchFailed("offline")
     scheduler.subscribe("ctx", [stats.USER_ALIVE], lambda: None)

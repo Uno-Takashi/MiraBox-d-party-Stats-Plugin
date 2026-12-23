@@ -4,8 +4,8 @@
      Stream Dock skill) and the user's picks. Sheets live next to it in design/; plan.md links this file; the
      state names here become the states of data-model.md. -->
 
-Status: **round 1 decided on 2026-12-24** (every recommended option); the icon colour is waiting for the user
-(colour round 1 below). All sample figures are invented.
+Status: **decided on 2026-12-24** (every recommended option, in both rounds); the final icons are in `design/final/`
+and exported into the plugin folder. All sample figures are invented.
 
 The PNGs were rendered from each sheet's `sheet.svg` with headless Chrome on Windows (the optional resvg renderer
 of `svg-tools.mjs` is not installed); text in the mockups uses the system font, while the device pictures will be
@@ -23,7 +23,7 @@ drawn by the plugin's renderer, so letter shapes and widths will differ slightly
 | 2026-12-24 | Key faces | **as shown** in key faces round 1 | one layout per action |
 | 2026-12-24 | Default theme | **mono** (white on black), as the constitution requires | - |
 | 2026-12-24 | Colour themes offered | **red** (the d-party mark's #fb2c36) besides mono | red, blue, none |
-| - | Icon colour | waiting | colour round 1 |
+| 2026-12-24 | Icon colour | **flat** (column 2 of colour round 1: B, I, P, W): the mark in its red on a dark tile, the action icons red on the same tile | columns 1-7 |
 
 The d-party mark is used with the permission of its owner, given on 2026-12-24 (the d-party project, MIT
 licence).
@@ -62,6 +62,9 @@ One row per subject (A-G the mark, H-N live, O-U totals, V-AB trend), one column
 | 5 | pastel | pale red tile, dark red lines |
 | 6 | neon | glowing red, accent parts orange |
 | 7 | off | dim grey (#5a5a5a), for a stale or disabled key |
+
+The flat icons are what the actions list shows, and what a key shows for the moment before the plugin draws its
+face; the faces the plugin draws follow the `theme` setting (mono by default).
 
 ## Control bar
 

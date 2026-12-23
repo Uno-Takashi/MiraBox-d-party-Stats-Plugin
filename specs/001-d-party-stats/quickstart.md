@@ -40,8 +40,9 @@ the allow-list, never two for one resource within 60 s (the test's clock runs fa
 
     uv run --frozen python scripts/exe_smoke.py -- uv run --frozen python main.py
 
-Expected: the program registers with a fake Stream Dock, reads the fake d-party server and sends pictures of the
-right sizes, then exits when the connection closes.
+Expected: two scenarios, the simulator and the real HTTP client against a local fake d-party (`DPARTY_STATS_BASE_URL`
+on 127.0.0.1): each time the program registers with a fake Stream Dock, sends pictures of the right sizes, records a
+press, exits when the connection closes and logs no error; the second also logs figures read from the fake server.
 
 ## 6. On the device (with the user)
 
@@ -52,8 +53,8 @@ right sizes, then exits when the connection closes.
 4. Check each user story's acceptance scenarios in `spec.md` against https://d-party.net/stats: the figures match;
    turning the totals knob changes the period and stops at 1 and 365 days; the trend knob switches 7 and 30 bars;
    every press opens the stats page for the shown period.
-5. Leave it running for an hour (SC-006) and read the log next to the executable: no errors, and at most one
-   request per resource per minute.
+5. Leave it running for an hour (SC-006) and read `logs/plugin.log` next to the executable: no errors, and the
+   `read <resource>: ...` lines show each resource at most once a minute.
 
 Record what was seen (device, Stream Dock version, OS, date) in `research.md`, "Verified and unverified".
 macOS: `docs/testing-macos.md`.

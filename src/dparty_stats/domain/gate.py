@@ -25,8 +25,8 @@ ALLOWED_PATHS: dict[str, bool] = {
 }
 MIN_DAYS, MAX_DAYS = 1, 365
 
-_LOOPBACK = re.compile(r"^http://(?:127\.0\.0\.1|localhost|\[::1\]):(?P<port>[0-9]{1,5})/?$")
-_DAYS = re.compile(r"^days=(?P<days>[1-9][0-9]{0,2})$")
+_LOOPBACK = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):(?P<port>[0-9]{1,5})/?")
+_DAYS = re.compile(r"days=(?P<days>[1-9][0-9]{0,2})")
 
 
 class RequestRefused(Exception):
@@ -41,7 +41,7 @@ def allow_list() -> list[tuple[str, str, str]]:
 
 
 def is_loopback_base(base: str) -> bool:
-    match = _LOOPBACK.match(base)
+    match = _LOOPBACK.fullmatch(base)
     return bool(match) and 1 <= int(match.group("port")) <= 65535
 
 
@@ -69,7 +69,7 @@ class Gate:
             raise RequestRefused(f"refused {method} {pattern}")
         if query is None:
             return
-        days = _DAYS.match(query)
+        days = _DAYS.fullmatch(query)
         if not ALLOWED_PATHS[path] or not days or not MIN_DAYS <= int(days.group("days")) <= MAX_DAYS:
             raise RequestRefused(f"refused {method} {path}?<bad query>")
 

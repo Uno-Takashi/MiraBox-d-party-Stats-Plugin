@@ -83,7 +83,8 @@ a gentle client, nothing personal in the public repository, tests against fakes,
    - `scripts/licenses.py` must still find a licence text for everything the binaries bundle (CI fails otherwise).
 3. **Python patch version**: `.python-version` pins the exact 3.12.x (the file lists in `tests/data` were recorded
    with uv's CPython 3.12.16). Move it to the newest 3.12.x uv offers (`uv python list 3.12`) and refresh
-   `tests/data/python-files-*.txt` from that PR's CI build artifacts.
+   `tests/data/python-files-*.txt` from the `toc-windows-x86_64` and `toc-macos-arm64` artifacts of that PR's CI
+   build (`build/main/PKG-00.toc`: its BINARY and EXTENSION entries whose source is in `sys.base_prefix`).
 4. **Python itself**: when a newer stable Python has been out for three months and Pillow and PyInstaller
    support it, update `.python-version`, `requires-python`, ruff's `target-version` and the docs in one PR.
 5. Checks (fix until they all pass):
@@ -121,9 +122,10 @@ same PR (`tests/test_gate_contract.py` keeps them equal), and only if it reads p
 ## 7. Read-only check against the real d-party (ask)
 
 Only if the user is at the machine: **ask** "Check the plugin against d-party.net (a few read-only GETs, once a
-minute)?". If yes, run the plugin under the skill's fake Stream Dock (`uv run python main.py`, no
-`DPARTY_STATS_BASE_URL`, no time scale) for a couple of minutes, or in MiraBox Stream Dock, and compare the figures
-with https://d-party.net/stats.
+minute)?". If yes, run the plugin under the skill's fake Stream Dock for a couple of minutes with the simulator off
+(`env -u DPARTY_STATS_SIMULATOR -u DPARTY_STATS_BASE_URL -u DPARTY_STATS_TIME_SCALE uv run python main.py`: the Dev
+Container sets `DPARTY_STATS_SIMULATOR=1`), or in MiraBox Stream Dock, and compare the figures with
+https://d-party.net/stats.
 
 ## 8. Release (ask)
 

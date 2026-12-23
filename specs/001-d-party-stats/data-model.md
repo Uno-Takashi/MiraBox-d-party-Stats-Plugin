@@ -60,13 +60,16 @@ a failed read.
 | read_at | monotonic seconds / None | when the last good reading arrived (for "Nm ago" and the 60 s rule) |
 | last_attempt | monotonic seconds / None | the start of the last request, good or failed; the next request is never sooner than 60 s after it |
 | failures | int | consecutive failures; 0 after a success |
-| next_due | monotonic seconds | when the next read may start: last attempt + 60 s after a success; + back-off after a failure |
+| next_due | monotonic seconds | the back-off: last attempt + 60 s after a success; + 60, 120, 240, 480 or 900 s after a failure; a wake-up may bring it forward |
+| retry_until | monotonic seconds | a wait the service asked for: the time its `Retry-After` answer arrived + the wait (at most 3600 s); 0 after a success; a wake-up never brings it forward |
 | validators | `etag`, `last_modified` (strings or None) | sent back as `If-None-Match` / `If-Modified-Since`; a `304` keeps the reading and counts as a success |
 | subscribers | set of contexts | visible controls that need it; no reads while empty |
 | subscribed_at | monotonic seconds | a resource becomes due no sooner than 0.6 s after its first subscriber arrived |
 
-Back-off after the n-th consecutive failure: 60, 120, 240, 480, then 900 s (n >= 5). A `Retry-After` header (seconds
-or an HTTP date) on `429` or `503` raises the wait to at least that much, clamped to 3600 s.
+Back-off after the n-th consecutive failure: 60, 120, 240, 480, then 900 s (n >= 5), from the start of the failed read.
+A `Retry-After` header (seconds, at most ten digits, or an HTTP date) on `429` or `503` makes the next read wait at least
+that much from when the answer arrived, clamped to 3600 s. A read is due at the latest of next_due, retry_until, last
+attempt + 60 s and subscribed_at + 0.6 s.
 
 ## View models (what a picture shows)
 

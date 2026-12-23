@@ -8,7 +8,7 @@
    Windows exe (CodePathWin) and/or the macOS binary (CodePathMac, mode 0755), LICENSE, THIRD_PARTY_NOTICES.md and
    THIRD_PARTY_LICENSES.txt (the full licence texts of what the binaries bundle, written by scripts/licenses.py after
    each build; the zip joins the files of the binaries it carries), ready to unpack into MiraBox Stream Dock's
-   plugins folder. Logs, credentials (*.env) and binaries left in the folder by a local test are never packed.
+   plugins folder. Logs, any *.env file and binaries left in the folder by a local test are never packed.
    --require-all (releases) fails unless both binaries are given.
 
 The project version must agree in pyproject.toml, the manifest and src/dparty_stats/_version.py.
@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import stat
 import sys
 import tomllib
 import zipfile
@@ -31,7 +32,7 @@ MAC_BIN = "d-party-stats"
 VERSION_FILE = Path("src") / "dparty_stats" / "_version.py"
 LICENSE_FILES = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 LICENSES_NAME = "THIRD_PARTY_LICENSES.txt"
-# Never packed from the plugin folder: what a local run leaves there (logs, the user's credentials.env, a binary
+# Never packed from the plugin folder: what a local run leaves there (logs, any .env file, a binary
 # copied in to try it; the zip gets the binaries given on the command line) and what the operating system drops
 # into folders.
 SKIPPED_DIRS = frozenset({"logs", "__pycache__"})
@@ -83,7 +84,7 @@ def packed(relative: PurePosixPath) -> bool:
         return False
     name = relative.name
     if name.lower().endswith(".env") or name.lower().startswith(".env"):
-        return False  # the user's credentials (credentials.env) never leave their machine
+        return False  # environment files never leave the machine they were made on
     if name in SYSTEM_FILES:
         return False
     return not (len(relative.parts) == 1 and name in (WIN_EXE, MAC_BIN))
@@ -104,7 +105,8 @@ def plugin_files(root: Path = ROOT) -> list[tuple[Path, str]]:
 
 def add(z: zipfile.ZipFile, name: str, data: bytes, mode: int) -> None:
     info = zipfile.ZipInfo(name)
-    info.external_attr = mode << 16  # writestr with a bare name would make it 0600: unreadable for others
+    info.external_attr = (stat.S_IFREG | mode) << 16  # writestr with a bare name would make it 0600
+    info.create_system = 3  # Unix: unzip tools on macOS honour the mode only then (also when built on Windows)
     info.compress_type = zipfile.ZIP_DEFLATED
     z.writestr(info, data)
 

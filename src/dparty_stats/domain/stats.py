@@ -14,7 +14,7 @@ MAX_COUNT = 10**12
 MAX_SERIES = 400
 
 _PREFIX = "/api/v1/statistics/"
-_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ def _count(value: object) -> int:
 
 
 def _day(value: object) -> dt.date:
-    if not isinstance(value, str) or not _DATE.match(value):
+    if not isinstance(value, str) or not _DATE.fullmatch(value):
         raise UnexpectedAnswer("a day is not YYYY-MM-DD")
     try:
         return dt.date.fromisoformat(value)

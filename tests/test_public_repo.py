@@ -31,6 +31,14 @@ def test_tracked_files_hold_nothing_personal():
         "C:\\Users\\" + NAME + "\\AppData",
         f"write to {NAME}" + "@mail.test",
         f"the mount /mnt/c/Users/{NAME}/AppData",
+        f"cd /home/{NAME}",
+        f"`/home/{NAME}`",
+        f"open /Users/{NAME}",
+        f"C:/Users/{NAME}/AppData",
+        "/home/" + f"user.{NAME}/x",
+        "/home/" + f"you-{NAME}/x",
+        "\\\\wsl.localhost\\Ubuntu\\home\\" + NAME + "\\project",
+        "\\\\wsl$\\Ubuntu\\home\\" + NAME,
     ],
 )
 def test_the_scan_finds_personal_data(line):
@@ -46,6 +54,8 @@ def test_the_scan_finds_personal_data(line):
         r"%APPDATA%\HotSpot\StreamDock\plugins",
         "/Users/Shared/",
         "/home/someone/project and /mnt/c/Users/<user>/AppData",
+        "/home/{NAME}/ and C:\\Users\\%USERNAME%\\ and /Users/$USER/",
+        "/home/vscode/.cache and /home/runner/work",
         "write to someone@example.com",
     ],
 )
@@ -64,6 +74,28 @@ def test_listed_words_are_found_case_insensitively(tmp_path):
     loaded = scan_public.load_words(str(words), {"SCAN_PUBLIC_WORDS": "other, ,"})
     assert loaded == ["other", "Secret Name"]
     assert scan_public.scan_text("a.md", "by secret name", loaded) == ["a.md:1: listed word"]
+
+
+def test_utf16_files_are_read_and_unreadable_files_reported(tmp_path, monkeypatch):
+    assert scan_public.decode(("/home/" + NAME + "/x").encode("utf-16")) == "/home/" + NAME + "/x"
+    assert scan_public.decode(b"\xef\xbb\xbfplain") == "plain"
+    assert scan_public.decode(b"\xff\xfe\x00\xd8") is None  # a broken UTF-16 file
+    assert scan_public.decode(b"\x81\x82\x83") is None
+    (tmp_path / "list.txt").write_bytes(("tool " + "/home/" + NAME + "/bin").encode("utf-16"))
+    (tmp_path / "blob.dat").write_bytes(b"\x81\x82")
+    monkeypatch.setattr(scan_public, "tracked_files", lambda root: ["list.txt", "blob.dat", "gone.txt"])
+    findings = scan_public.scan(tmp_path)
+    assert any(f.startswith("list.txt:1: home folder") for f in findings)
+    assert "blob.dat: not UTF-8 or UTF-16 text: check it by hand" in findings
+
+
+def test_commit_authors_are_checked(monkeypatch):
+    class Done:
+        stdout = "\0".join(["abc1234", "Someone", NAME + "@mail.test", "GitHub", "noreply@github.com"]) + "\n"
+
+    monkeypatch.setattr(scan_public.subprocess, "run", lambda *a, **k: Done())
+    findings = scan_public.scan_commits("origin/main..HEAD", words=["someone"])
+    assert findings == ["commit abc1234: e-mail address: " + NAME + "@mail.test", "commit abc1234: listed word"]
 
 
 def test_the_command_line_reports_and_exits(capsys):

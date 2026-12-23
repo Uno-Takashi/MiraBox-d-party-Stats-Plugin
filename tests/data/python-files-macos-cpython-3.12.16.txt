@@ -1,7 +1,7 @@
 # The files of the Python installation in the macOS binary of a MiraBox Stream Dock plugin in Python (Pillow,
-# websocket-client) built by CI with uv's CPython 3.12.16, relative to sys.base_prefix: kind <TAB> path. Recorded
-# from a real build's PKG-00.toc (its BINARY and EXTENSION entries whose source is in sys.base_prefix). After the
-# first CI build of your plugin, replace this list with the same entries of its own build/main/PKG-00.toc.
+# websocket-client) built by CI with uv's CPython 3.12.16, relative to sys.base_prefix: kind <TAB> path. Recorded by
+# the Stream Dock skill's template from a real macOS build's PKG-00.toc; no Mac is at hand here, so this plugin's own
+# macOS build has not replaced it yet (a superset is fine: the test checks every listed file has a licence text).
 BINARY	lib/libpython3.12.dylib
 EXTENSION	lib/python3.12/lib-dynload/_bisect.cpython-312-darwin.so
 EXTENSION	lib/python3.12/lib-dynload/_blake2.cpython-312-darwin.so

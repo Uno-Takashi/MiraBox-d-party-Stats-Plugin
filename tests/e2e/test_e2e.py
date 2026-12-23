@@ -157,10 +157,11 @@ async def scenario(fake: FakeDParty, tmp: Path) -> tuple[Session, int]:
             assert len([m for _, m in session.messages if m.get("event") == "setSettings"]) == 2
 
             # --- story 3: the trend knob switches to 30 days without a request ---
-            series_reads = fake.targets().count("/api/v1/statistics/active-user-per-day?days=30")
+            # The 30-day picture arrives at once: the series was already read. That no extra read follows is checked
+            # with every other request at the end (never two reads of one resource within a scaled minute).
             turned = await session.send("dialRotate", "tr-k", "trend", ticks=1)
-            await session.wait_for(lambda: session.images("tr-k", turned))
-            assert fake.targets().count("/api/v1/statistics/active-user-per-day?days=30") == series_reads
+            arrived = await session.wait_for(lambda: next((t for t, _ in session.images("tr-k", turned)), None))
+            assert arrived - turned < 0.2
 
             # --- presses open the stats page ---
             await session.send("keyUp", "live-p", "live")

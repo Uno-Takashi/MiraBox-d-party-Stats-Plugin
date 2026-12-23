@@ -111,6 +111,7 @@ def test_a_window_is_the_last_days_padded_with_zeros_before_the_first():
         [{"day": "2026-12-24"}],
         [{"count": 1}],
         [{"day": "24/12/2026", "count": 1}],
+        [{"day": "2026-12-24\n", "count": 1}],
         [{"day": "2026-02-30", "count": 1}],
         [{"day": 20261224, "count": 1}],
         [{"day": "2026-12-24", "count": -3}],

@@ -22,8 +22,12 @@ are in `../research.md`.
 - Headers on every request: `User-Agent: d-party-stats-streamdock/<version> (+https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin)`,
   `Accept: application/json`; `If-None-Match` / `If-Modified-Since` when the last answer for that resource carried
   an `ETag` / `Last-Modified`.
-- TLS: the certifi bundle. Timeout: 10 s for the whole request. Redirects are not followed (a `3xx` is a failed
-  read). At most 256 KiB of body is read; a longer body is a failed read.
+- TLS: the certifi bundle. Timeout: 10 s for the whole request (DNS, connect, TLS, headers and body together): the
+  request runs on a helper thread; when it is not done in time it is abandoned, its sockets are shut down and it can
+  send nothing more. Redirects are not followed (a `3xx` is a failed read). At most 256 KiB of body is read; a longer
+  body is a failed read.
+- Proxies: a loopback test base never uses one; the real base uses the system's proxy settings (as a browser does),
+  so the request still goes only to `d-party.net`, through the proxy the user configured.
 - One request at a time for the whole plugin.
 
 ## Requests used
@@ -67,7 +71,7 @@ Anything else is refused before it leaves the process and logged as `refused <ME
 | `3xx` | a redirect | a failed read; not followed |
 | `400` | bad `days` (should not happen: the gate allows only valid values) | a failed read |
 | `404`, other `4xx` | the endpoint is gone or refused | a failed read |
-| `429`, `503` | slow down (the proxy's limit) or unavailable | a failed read; wait at least `Retry-After` (seconds or an HTTP date, at most 3600 s) |
+| `429`, `503` | slow down (the proxy's limit) or unavailable | a failed read; wait at least `Retry-After` (seconds or an HTTP date, counted from the answer, at most 3600 s; a wake-up does not shorten it) |
 | other `5xx`, timeout, connection or TLS error | offline or broken | a failed read |
 
 Failed reads keep the last reading (stale) and back off: 60, 120, 240, 480, then 900 s.

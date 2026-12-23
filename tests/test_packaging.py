@@ -93,7 +93,10 @@ def test_the_plugin_zip(tmp_path, repo, binaries):
                 f"{p}/{package.WIN_EXE}", f"{p}/{package.MAC_BIN}"} == names  # fmt: skip
         assert z.read(f"{p}/{package.WIN_EXE}") == b"MZ windows"  # the given binary, not the old copy
         mode = z.getinfo(f"{p}/{package.MAC_BIN}").external_attr >> 16
-        assert mode & stat.S_IXUSR and z.getinfo(f"{p}/manifest.json").external_attr >> 16 == 0o644
+        assert (
+            mode == stat.S_IFREG | 0o755 and z.getinfo(f"{p}/manifest.json").external_attr >> 16 == stat.S_IFREG | 0o644
+        )
+        assert all(info.create_system == 3 for info in z.infolist())  # Unix modes, also when built on Windows
         texts = z.read(f"{p}/THIRD_PARTY_LICENSES.txt").decode()
         assert "binaries for windows" in texts and "binaries for macos" in texts
 

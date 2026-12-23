@@ -173,10 +173,22 @@ def _trend_knob(cv: _Canvas, m: Mapping) -> None:
     if note:
         cv.text(160, 27, note, 12, colour, "end")
     else:
-        text, size = fit(m["today"], 26, 80, 16)
+        text, size, caption_end = trend_today(m)
         cv.text(160, 40, text, size, v, "end")
-        cv.text(160 - width(text, size) - 8, 40, "today", 12, c["cap"], "end")
+        cv.text(caption_end, 40, "today", 12, c["cap"], "end")
     _bars(cv, m, 18, 158, 100, 46)
+
+
+TODAY_GAP = 8  # between today's figure and its caption
+LABEL_GAP = 6  # between the window label and the caption
+
+
+def trend_today(m: Mapping) -> tuple[str, float, float]:
+    """Today's figure on the trend knob, fitted so that its "today" caption clears the window label on its left:
+    (text, size, right edge of the caption)."""
+    room = 160 - TODAY_GAP - width("today", 12) - (18 + width(m["window_label"], 12) + LABEL_GAP)
+    text, size = fit(m["today"], 26, room, 12)
+    return text, size, 160 - width(text, size) - TODAY_GAP
 
 
 def _trend_key(cv: _Canvas, m: Mapping) -> None:

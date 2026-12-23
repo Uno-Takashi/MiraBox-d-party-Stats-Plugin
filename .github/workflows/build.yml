@@ -54,6 +54,12 @@ jobs:
             dist/d-party-stats
             dist/THIRD_PARTY_LICENSES-*.txt
           if-no-files-found: error
+      - name: The build's table of contents (maintenance refreshes tests/data/python-files-*.txt from it)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: toc-${{ matrix.platform }}
+          path: build/main/PKG-00.toc
+          if-no-files-found: error
 
   package:
     name: Package

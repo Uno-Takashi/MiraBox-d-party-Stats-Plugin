@@ -58,8 +58,8 @@ built-in font).
 | Principle | How the plan meets it |
 |---|---|
 | I. d-party is read-only | `domain/gate.py` holds the only allow-list: `GET` on the seven paths of [contracts/d-party.md](./contracts/d-party.md), `days` only where allowed and only 1 to 365, host `d-party.net` over HTTPS. `adapters/dparty/client.py` asks the gate before every request, refuses redirects (a redirect could leave the host) and sends no cookies. `tests/test_gate_contract.py` compares the gate with the contract. Tests and CI use the fake server or the simulator; `DPARTY_STATS_BASE_URL` may only name `http://127.0.0.1`, `http://[::1]` or `http://localhost` (any port), otherwise it is ignored with a warning. A press opens a page with the system browser; nothing is sent to d-party. |
-| II. A gentle client | `application/scheduler.py` keeps one entry per resource (endpoint and `days`): at most one read per 60 s, one worker thread reading one at a time, only resources a visible control subscribes to, a 0.6 s settle delay so fast knob turns read only the period left showing; back-off 60, 120, 240, 480 then 900 s after failures; `Retry-After` obeyed up to an hour; `ETag` / `Last-Modified` sent back when present; User-Agent `d-party-stats-streamdock/<version>`; timeout 10 s. |
-| III. No credentials, nothing personal | No credential, token or cookie anywhere: no store, no setting, no header. Logs hold status codes, durations and path patterns. `tests/test_public_repo.py` scans the tracked files for home-folder paths, Windows user folders and e-mail addresses other than `noreply` ones; the same scan runs before every push. |
+| II. A gentle client | `application/scheduler.py` keeps one entry per resource (endpoint and `days`): at most one read per 60 s, one worker thread reading one at a time, only resources a visible control subscribes to, a 0.6 s settle delay so fast knob turns read only the period left showing; back-off 60, 120, 240, 480 then 900 s after failures; `Retry-After` obeyed up to an hour, counted from the answer, and kept apart from the back-off so a wake-up cannot shorten it; `ETag` / `Last-Modified` sent back when present; User-Agent `d-party-stats-streamdock/<version>`; a 10 s timeout for the whole request (a helper thread; an abandoned request sends nothing more); no proxy for a loopback base. |
+| III. No credentials, nothing personal | No credential, token or cookie anywhere: no store, no setting, no header. Logs hold resource keys, results (status codes, error kinds), durations and path patterns: one line per read. `tests/test_public_repo.py` scans the tracked files for home-folder paths, Windows user folders and e-mail addresses other than `noreply` ones; the same scan runs before every push. |
 | IV. Test-first against fakes | `tasks.md` puts every test task before its code; layers have their own tests; the end-to-end test starts `main.py` between a fake Stream Dock and the fake d-party server; coverage gate 90 % (branch), ruff check and format, `tests/test_architecture.py`, `tests/test_versions.py`, `tests/test_gate_contract.py`. |
 | V. Clean Architecture | `src/dparty_stats/{domain,application,adapters}` and the composition root `src/dparty_stats/main.py`; the domain is pure; ports in `application/ports.py`; HTTP runs on the scheduler's worker thread, never on the WebSocket thread; the renderer takes plain view models (with the figure already formatted in its candidate forms) and imports neither the domain nor the application. |
 | VI. Verified facts only | Response shapes come from the schema and the probes in `research.md`; `touchTap`, `systemDidWakeUp` and macOS are marked upstream or unverified in `research.md` and the README. |
@@ -102,7 +102,7 @@ src/dparty_stats/
 │   └── presenter.py                 readings + settings -> view models; redraw only on change
 └── adapters/
     ├── dparty/                      client (urllib, gate, conditional requests, no redirects, size cap), simulator
-    ├── render/                      Pillow pictures from plain view models, themes mono and red
+    ├── render/                      Pillow pictures from plain view models (pictures.py), themes mono and red
     ├── system/                      browser (webbrowser or the open log), clock
     └── streamdock/                  runtime (WebSocket, from the skill's template), actions, settings
 com.unotakashi.d-party-stats.sdPlugin/   manifest.json, propertyInspector/, static/img/
@@ -134,6 +134,8 @@ A totals key subscribes only to the figure it shows; a totals knob to all three 
 typical desk (one knob of each action and three keys): 2 live + 3 totals + 1 trend (+ up to 3 more for keys on
 other periods) = 6 to 9 requests a minute, under 13,000 a day, each answered from the backend's cache or a cheap
 count; the proxy allows 20 a second. The worst case (every period and both series visible at once) is 16 a minute.
+
+Every read is logged as `read <resource>: ok in 0.12 s` (or `not modified`); failures as `<resource>: <reason>; next try in N s`.
 
 Feedback: before the first read a picture shows `--` (loading); a failed first read shows `--` with OFFLINE
 (offline); a failed later read keeps the last figures faded with "Nm ago" (stale); a press opens the page and flashes

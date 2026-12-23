@@ -17,7 +17,7 @@ SERIES = ("entries", "rooms")
 THEMES = ("mono", "red")
 STATS_PAGE = "https://d-party.net/stats"
 
-_DIGITS = re.compile(r"^[0-9]{1,4}$")
+_DIGITS = re.compile(r"[0-9]{1,4}")
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ def _choice(raw: Mapping, key: str, allowed: tuple[str, ...]) -> str:
 
 def _number(raw: Mapping, key: str, allowed: tuple[int, ...]) -> int:
     value = raw.get(key)
-    if isinstance(value, str) and _DIGITS.match(value):
+    if isinstance(value, str) and _DIGITS.fullmatch(value):
         value = int(value)
     return value if type(value) is int and value in allowed else getattr(DEFAULTS, key)
 

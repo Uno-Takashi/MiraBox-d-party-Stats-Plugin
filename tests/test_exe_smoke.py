@@ -16,6 +16,7 @@ def test_the_smoke_test_passes_on_the_source(capsys):
     assert "simulator: live-Knob 176x112" in out and "simulator: totals-Keypad 144x144" in out
     assert "simulator: trend-Knob 176x112" in out
     assert "opened https://d-party.net/stats?days=30" in out and "smoke test passed" in out
+    assert "fake-server: live-Knob 176x112" in out and "fake-server: opened https://d-party.net/stats?days=30" in out
 
 
 def test_a_missing_binary_and_a_failing_plugin(tmp_path, capsys, monkeypatch):

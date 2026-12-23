@@ -119,16 +119,21 @@ def test_a_change_is_drawn_after_the_next_read(services, plugin, clock, source):
         ("trend", {"window": "30"}, "https://d-party.net/stats?days=30"),
     ],
 )
-def test_presses_open_the_stats_page(services, plugin, browser, source, action, settings, page):
+def test_presses_open_the_stats_page(services, plugin, browser, source, clock, action, settings, page):
     knob = place(services, plugin, action, "Knob", settings, "knob")
     key = place(services, plugin, action, "Keypad", settings, "key")
+    settle(services, clock)
+    clock.advance(30)  # mid-minute: a press that subscribed or woke the scheduler would change the next read
+    source.calls.clear()
+    due = services.scheduler.next_wake()
     knob.on_dial_up({})
     knob.on_touch_tap({})
     key.on_key_up({})
     key.on_key_down({})  # act on release only
     knob.on_dial_down({})
     assert browser.opened == [page, page, page]
-    assert source.calls == []  # a press sends nothing to d-party
+    assert services.scheduler.next_wake() == due  # a press changes nothing about the reads
+    assert services.scheduler.run_once() is False and source.calls == []  # and sends nothing to d-party
 
 
 def test_a_press_without_a_browser_flashes_an_alert(services, plugin, browser):
@@ -140,10 +145,10 @@ def test_a_press_without_a_browser_flashes_an_alert(services, plugin, browser):
 def test_the_live_knob_ignores_turns(services, plugin, clock, source):
     action = place(services, plugin)
     settle(services, clock)
-    before = len(plugin.sent)
+    clock.advance(30)
+    before, due = len(plugin.sent), services.scheduler.next_wake()
     action.on_dial_rotate({"ticks": 3})
-    clock.advance(SETTLE)
-    assert services.scheduler.run_once() is False
+    assert services.scheduler.next_wake() == due  # no new subscription, nothing pulled forward
     assert len(plugin.sent) == before and plugin.events("setSettings") == []
 
 

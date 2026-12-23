@@ -4,7 +4,7 @@ import datetime as dt
 
 import pytest
 
-from dparty_stats.domain.backoff import INTERVAL, MAX_RETRY_AFTER, delay_after, retry_after_seconds, wait_after
+from dparty_stats.domain.backoff import INTERVAL, MAX_RETRY_AFTER, delay_after, retry_after_seconds
 
 
 def test_the_interval_is_a_minute():
@@ -39,13 +39,6 @@ def test_retry_after_in_seconds_or_as_a_date(header, seconds):
     assert retry_after_seconds(header, NOW) == seconds
 
 
-@pytest.mark.parametrize("header", [None, "", "soon", "-5", "1.5", "Thu, 99 Foo 2026"])
+@pytest.mark.parametrize("header", [None, "", "soon", "-5", "1.5", "Thu, 99 Foo 2026", "9" * 5000, "12345678901"])
 def test_an_unreadable_retry_after_is_ignored(header):
     assert retry_after_seconds(header, NOW) is None
-
-
-def test_the_wait_is_the_longer_of_the_back_off_and_retry_after():
-    assert wait_after(1, None) == 60
-    assert wait_after(1, 300) == 300
-    assert wait_after(5, 300) == 900
-    assert wait_after(1, 10) == 60

@@ -96,6 +96,18 @@ def test_a_figure_that_does_not_fit_is_shortened():
     assert size == 20  # nothing fits: the last candidate at the smallest size
 
 
+@pytest.mark.parametrize("label", ["7 DAYS", "30 DAYS"])
+@pytest.mark.parametrize("today", [("64",), ("1,234", "1.234k", "1.23k"), ("52,827", "52.83k", "52.8k"),
+                                   ("999,999,999,999", "1T")])  # fmt: skip
+def test_todays_figure_and_caption_clear_the_window_label(label, today):
+    m = model("trend-knob", window_label=label, today=today)
+    text, size, caption_end = pictures.trend_today(m)
+    caption_start = caption_end - pictures.width("today", 12)
+    assert caption_start >= 18 + pictures.width(label, 12) + pictures.LABEL_GAP - 0.01
+    assert caption_end + pictures.TODAY_GAP + pictures.width(text, size) <= 160.01
+    assert render(m).size == (176, 112)
+
+
 def test_long_figures_still_render_inside_the_picture():
     image = render(model("totals-knob", users=("999,999,999,999", "1T"), rooms=("888,888,888", "889M")))
     assert image.size == (176, 112)

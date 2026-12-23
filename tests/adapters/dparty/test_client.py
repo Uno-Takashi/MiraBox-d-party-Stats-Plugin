@@ -65,7 +65,7 @@ def test_validators_are_returned_and_sent_back(fake, client):
         (Override(502), "HTTP 502", None),
         (Override(404), "HTTP 404", None),
         (Override(400, body=b'{"message": "bad"}'), "HTTP 400", None),
-        (Override(302, {"Location": "https://elsewhere.example/"}), "HTTP 302", None),
+        (Override(302, {"Location": "http://127.0.0.1:9/"}), "HTTP 302", None),  # loopback: never a real request
         (Override(301, {"Location": "/api/v1/statistics/room-alive-count"}), "HTTP 301", None),
         (Override(201, body=b'{"data": {"count": 1}}'), "HTTP 201", None),
         (Override(200, body=b"<html>maintenance</html>"), "unexpected answer", None),
@@ -97,6 +97,83 @@ def test_a_dripping_answer_times_out_as_a_whole(fake):
     fake.override["user-alive-count"] = Override(200, body=b'{"data": {"count": 1}}', delay=0.05, drip=True)
     with pytest.raises(FetchFailed, match="timeout"):
         DPartyClient(fake.base, timeout=0.3).fetch(stats.USER_ALIVE, None, None)
+
+
+def test_slow_headers_time_out_as_a_whole(fake):
+    import time
+
+    fake.override["user-alive-count"] = Override(200, body=b'{"data": {"count": 1}}', delay=0.05, header_drip=True)
+    started = time.monotonic()
+    with pytest.raises(FetchFailed, match="timeout"):
+        DPartyClient(fake.base, timeout=0.5).fetch(stats.USER_ALIVE, None, None)
+    assert time.monotonic() - started < 1.0  # the deadline covers connect, headers and body together
+
+
+def test_an_abandoned_request_sends_nothing_more():
+    from dparty_stats.adapters.dparty.client import _Abandoned, _Guard
+
+    guard = _Guard()
+    guard.abandon()
+    with pytest.raises(_Abandoned):
+        guard.check()
+
+    class Sock:
+        def __init__(self):
+            self.shut = False
+
+        def shutdown(self, how):
+            self.shut = True
+
+    late = Sock()
+    with pytest.raises(_Abandoned):
+        guard.opened(late)  # a connection that completes after the deadline is shut at once
+    assert late.shut
+
+
+def test_abandoning_shuts_open_sockets():
+    import socket
+
+    from dparty_stats.adapters.dparty.client import _Guard
+
+    guard = _Guard()
+
+    class Sock:
+        calls = []
+
+        def shutdown(self, how):
+            self.calls.append(how)
+
+    sock = Sock()
+    guard.opened(sock)
+    guard.abandon()
+    assert Sock.calls == [socket.SHUT_RDWR]
+
+    class Closed:
+        def shutdown(self, how):
+            raise OSError("already closed")
+
+    guard2 = _Guard()
+    guard2.opened(Closed())
+    guard2.abandon()  # an already closed socket is fine
+
+
+def test_a_loopback_base_never_goes_through_a_proxy(fake, monkeypatch):
+    for name in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"):
+        monkeypatch.setenv(name, "http://127.0.0.1:9")  # a proxy that refuses every connection
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    assert DPartyClient(fake.base).fetch(stats.USER_ALIVE, None, None).reading == Count(10)
+
+
+def test_the_real_base_keeps_the_system_proxy_settings(monkeypatch):
+    import urllib.request
+
+    from dparty_stats.adapters.dparty.client import _Guard
+
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")  # nothing is sent: only the opener is built
+    opener = DPartyClient(REAL_BASE)._opener(_Guard())
+    proxies = [h for h in opener.handlers if isinstance(h, urllib.request.ProxyHandler)]
+    assert [h.proxies.get("https") for h in proxies] == ["http://proxy.example:3128"]
 
 
 def test_a_closed_port_is_a_connection_failure():

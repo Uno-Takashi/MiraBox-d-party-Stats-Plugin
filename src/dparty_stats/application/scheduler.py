@@ -4,8 +4,9 @@
   attempt (FR-007, FR-008).
 - A new subscription waits SETTLE seconds before its first read, so a fast series of knob turns reads only the
   period left showing (spec story 2).
-- After a failure the next read waits 60, 120, 240, 480 then 900 s, or longer when the service sent Retry-After
-  (FR-009); the last reading stays, marked failed.
+- After a failure the next read waits 60, 120, 240, 480 then 900 s (from the start of the failed read), and never
+  less than a Retry-After the service sent (from when its answer arrived, at most an hour) (FR-009); the last reading
+  stays, marked failed. A wake-up may cut the back-off short, never a Retry-After.
 - ETag and Last-Modified of a good answer are sent back; 304 keeps the reading.
 
 One worker thread does every read. Subscribers are told (on that thread) after each read of one of their resources.
@@ -17,7 +18,7 @@ import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from ..domain.backoff import INTERVAL, retry_after_seconds, wait_after
+from ..domain.backoff import INTERVAL, MAX_RETRY_AFTER, delay_after, retry_after_seconds
 from ..domain.stats import Count, Resource, Series
 from .ports import Clock, FetchFailed, Log, StatsSource
 
@@ -33,14 +34,15 @@ class _Entry:
     last_attempt: float | None = None
     failures: int = 0
     failed: bool = False
-    next_due: float = 0.0
+    next_due: float = 0.0  # the back-off: the next read after a success or a failure
+    retry_until: float = 0.0  # a wait the service asked for (Retry-After); a wake-up never shortens it
     etag: str | None = None
     last_modified: str | None = None
     subscribers: set[str] = field(default_factory=set)
     subscribed_at: float = 0.0
 
     def ready_at(self, settle: float) -> float:
-        ready = max(self.next_due, self.subscribed_at + settle)
+        ready = max(self.next_due, self.retry_until, self.subscribed_at + settle)
         if self.last_attempt is not None:
             ready = max(ready, self.last_attempt + INTERVAL)
         return ready
@@ -103,7 +105,7 @@ class Scheduler:
             return View(entry.reading, entry.failed, age)
 
     def wake(self) -> None:
-        """The computer woke up: read every subscribed resource as soon as its minute allows."""
+        """The computer woke up: read every subscribed resource as soon as its minute and any Retry-After allow."""
         now = self._clock.monotonic()
         with self._lock:
             for entry in self._entries.values():
@@ -163,12 +165,16 @@ class Scheduler:
         entry.failures = 0
         entry.failed = False
         entry.next_due = started + INTERVAL
+        entry.retry_until = 0.0
 
     def _failed(self, entry: _Entry, failure: FetchFailed, started: float) -> None:
+        retry_after = retry_after_seconds(failure.retry_after, self._clock.now())
+        answered = self._clock.monotonic()
         entry.failures += 1
         entry.failed = True
-        wait = wait_after(entry.failures, retry_after_seconds(failure.retry_after, self._clock.now()))
-        entry.next_due = started + wait
+        entry.next_due = started + delay_after(entry.failures)
+        entry.retry_until = answered + min(retry_after, MAX_RETRY_AFTER) if retry_after is not None else 0.0
+        wait = max(0.0, entry.ready_at(self._settle) - answered)
         self._log.warning(f"{entry.resource.key}: {failure.reason}; next try in {wait:.0f} s")
 
     # --- the worker thread ---
