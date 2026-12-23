@@ -51,7 +51,7 @@ scenarios of [specs/001-d-party-stats/spec.md](../specs/001-d-party-stats/spec.m
 | 16 | On any control, set Look to "d-party red" | the live dot, today's bar or the current period dot turn red; "White" brings back white on black |
 | 17 | Turn off Wi-Fi for about three minutes, then turn it on again | the figures stay, faded, with an age such as "2m ago"; a few minutes after Wi-Fi is back they are bright again |
 | 18 | Quit Stream Dock, turn off Wi-Fi, start Stream Dock | every control shows `--`, then `--` with OFFLINE; when Wi-Fi is back, the figures appear by themselves (within 15 minutes at the most) |
-| 19 | Turn off Wi-Fi, put the Mac to sleep for at least five minutes, wake it, then turn Wi-Fi on | while Wi-Fi is still off after waking, the figures are faded with an age of at least the time asleep (for example "5m ago", not "0m ago" or "1m ago"); about a minute after Wi-Fi is back they are bright again (this checks that the plugin's clock counts sleep on macOS) |
+| 19 | Turn off Wi-Fi and put the Mac to sleep straight away (within a minute) for at least five minutes, wake it, then turn Wi-Fi on | while Wi-Fi is still off after waking, the figures are faded with an age of at least the time asleep (for example "5m ago", not "0m ago" or "1m ago"); within a few minutes after Wi-Fi is back they are bright again (each failed read lengthens the wait: 1, 2, 4 minutes) (this checks that the plugin's clock counts sleep on macOS) |
 | 20 | Optional: leave everything running for an hour | the figures keep matching the stats page; `plugin.log` (below) has no line with `ERROR` |
 
 The period totals and the daily series can trail the stats page by a few minutes: d-party recounts them every 5
