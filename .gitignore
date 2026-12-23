@@ -31,7 +31,7 @@ coverage.xml
 htmlcov/
 python-coverage-comment-action.txt
 
-# Secrets: never commit tokens (see .specify/memory/constitution.md, principle II)
+# Secrets: the plugin has none; never commit environment files (.specify/memory/constitution.md, principle III)
 credentials.env
 .env
 .env.*

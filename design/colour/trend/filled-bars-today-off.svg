@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+
+<rect width="144" height="144" fill="#111418"/>
+<g color="#5a5a5a" transform="translate(0 0) scale(1)">
+
+<g fill="currentColor">
+  <rect x="16" y="122" width="112" height="8"/>
+  <rect x="18" y="84" width="16" height="32"/>
+  <rect x="41" y="62" width="16" height="54"/>
+  <rect x="64" y="76" width="16" height="40"/>
+  <rect x="87" y="46" width="16" height="70"/>
+</g>
+<rect class="accent" x="110" y="18" width="16" height="98" fill="#5a5a5a" color="#5a5a5a"/>
+
+</g>
+</svg>

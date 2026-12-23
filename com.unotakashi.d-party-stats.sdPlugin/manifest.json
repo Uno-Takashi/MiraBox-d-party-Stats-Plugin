@@ -1,0 +1,80 @@
+{
+  "Name": "d-party Stats",
+  "Version": "0.1.0",
+  "Author": "Uno-Takashi",
+  "Description": "Shows d-party's public statistics on keys and N4 Pro knobs: users and rooms now, totals for a period and daily trends. Read-only. Not affiliated with MiraBox.",
+  "URL": "https://github.com/Uno-Takashi/MiraBox-d-party-Stats-Plugin",
+  "Icon": "static/img/plugin.png",
+  "Category": "d-party Stats",
+  "CategoryIcon": "static/img/category.png",
+  "CodePath": "d-party-stats.exe",
+  "CodePathWin": "d-party-stats.exe",
+  "CodePathMac": "d-party-stats",
+  "SDKVersion": 3,
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "11"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.unotakashi.d-party-stats.live",
+      "Name": "Live",
+      "Tooltip": "Users connected to d-party and rooms open right now. Press to open the stats page.",
+      "Icon": "static/img/icon-live.png",
+      "States": [
+        {
+          "Image": "static/img/key-live.png"
+        }
+      ],
+      "Controllers": [
+        "Keypad",
+        "Knob"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "UUID": "com.unotakashi.d-party-stats.totals",
+      "Name": "Totals",
+      "Tooltip": "Users, rooms and reactions on d-party over 1, 7, 30 or 365 days. Turn the knob to change the period; press to open the stats page.",
+      "Icon": "static/img/icon-totals.png",
+      "States": [
+        {
+          "Image": "static/img/key-totals.png"
+        }
+      ],
+      "Controllers": [
+        "Keypad",
+        "Knob"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "UUID": "com.unotakashi.d-party-stats.trend",
+      "Name": "Daily trend",
+      "Tooltip": "Today's d-party entries or rooms and the days before as bars. Turn the knob for 7 or 30 days; press to open the stats page.",
+      "Icon": "static/img/icon-trend.png",
+      "States": [
+        {
+          "Image": "static/img/key-trend.png"
+        }
+      ],
+      "Controllers": [
+        "Keypad",
+        "Knob"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "steps": [
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.live",
+      "context": "live-k",
+      "payload": {
+        "settings": {},
+        "controller": "Knob"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "live-k"
+    },
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.live",
+      "context": "live-p",
+      "payload": {
+        "settings": {},
+        "controller": "Keypad"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "live-p"
+    },
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.totals",
+      "context": "totals-k",
+      "payload": {
+        "settings": {},
+        "controller": "Knob"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "totals-k"
+    },
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.totals",
+      "context": "totals-p",
+      "payload": {
+        "settings": {},
+        "controller": "Keypad"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "totals-p"
+    },
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.trend",
+      "context": "trend-k",
+      "payload": {
+        "settings": {},
+        "controller": "Knob"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "trend-k"
+    },
+    {
+      "send": "willAppear",
+      "action": "com.unotakashi.d-party-stats.trend",
+      "context": "trend-p",
+      "payload": {
+        "settings": {},
+        "controller": "Keypad"
+      }
+    },
+    {
+      "expect": "setImage",
+      "context": "trend-p"
+    },
+    {
+      "send": "dialRotate",
+      "action": "com.unotakashi.d-party-stats.totals",
+      "context": "totals-k",
+      "payload": {
+        "ticks": -1
+      }
+    },
+    {
+      "expect": "setSettings",
+      "context": "totals-k",
+      "contains": "\"days\":\"30\""
+    },
+    {
+      "expect": "setImage",
+      "context": "totals-k"
+    },
+    {
+      "send": "dialRotate",
+      "action": "com.unotakashi.d-party-stats.trend",
+      "context": "trend-k",
+      "payload": {
+        "ticks": 1
+      }
+    },
+    {
+      "expect": "setSettings",
+      "context": "trend-k",
+      "contains": "\"window\":\"30\""
+    },
+    {
+      "expect": "setImage",
+      "context": "trend-k"
+    },
+    {
+      "sleep": 1
+    }
+  ]
+}

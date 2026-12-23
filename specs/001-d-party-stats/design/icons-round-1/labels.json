@@ -1,0 +1,70 @@
+[
+  {
+    "label": "A",
+    "file": "design/icons/plugin/outline-chart-bubble.svg"
+  },
+  {
+    "label": "B",
+    "file": "design/icons/plugin/rounded-chart-bubble.svg"
+  },
+  {
+    "label": "C",
+    "file": "design/icons/plugin/filled-chart-bubble.svg"
+  },
+  {
+    "label": "D",
+    "file": "design/icons/plugin/pixel-chart-bubble.svg"
+  },
+  {
+    "label": "E",
+    "file": "design/icons/live/outline-people-live.svg"
+  },
+  {
+    "label": "F",
+    "file": "design/icons/live/rounded-people-live.svg"
+  },
+  {
+    "label": "G",
+    "file": "design/icons/live/filled-people-live.svg"
+  },
+  {
+    "label": "H",
+    "file": "design/icons/live/pixel-people-live.svg"
+  },
+  {
+    "label": "I",
+    "file": "design/icons/totals/outline-sigma.svg"
+  },
+  {
+    "label": "J",
+    "file": "design/icons/totals/rounded-sigma.svg"
+  },
+  {
+    "label": "K",
+    "file": "design/icons/totals/filled-sigma.svg"
+  },
+  {
+    "label": "L",
+    "file": "design/icons/totals/pixel-sigma.svg"
+  },
+  {
+    "label": "M",
+    "file": "design/icons/trend/outline-bars-today.svg"
+  },
+  {
+    "label": "N",
+    "file": "design/icons/trend/rounded-bars-today.svg"
+  },
+  {
+    "label": "O",
+    "file": "design/icons/trend/filled-bars-today.svg"
+  },
+  {
+    "label": "P",
+    "file": "design/icons/trend/pixel-bars-today.svg"
+  },
+  {
+    "label": "Q",
+    "file": "design/icons/plugin/mark-dp.svg"
+  }
+]

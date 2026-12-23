@@ -1,0 +1,33 @@
+name: Bug report or platform report
+description: Something does not work, or you tried the plugin on a system not marked as tested (for example macOS).
+labels: [bug]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: System, MiraBox Stream Dock device and software version
+      placeholder: Windows 11, N4 Pro E, Stream Dock 3.10.206
+    validations:
+      required: true
+  - type: dropdown
+    id: action
+    attributes:
+      label: Action
+      multiple: true
+      options: [Live, Totals, Daily trend, Settings]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw (on a key or a knob, which theme).
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        The end of the plugin's logs/plugin.log (Windows:
+        %APPDATA%\HotSpot\StreamDock\plugins\com.unotakashi.d-party-stats.sdPlugin\logs\plugin.log). It holds status
+        codes, durations and path patterns only.
+      render: text
